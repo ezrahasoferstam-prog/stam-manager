@@ -3467,6 +3467,7 @@ sync();
 var VIEWER='https://ezrahasoferstam-prog.github.io/stam-view-demo/share-view-ff14a599.html';
 function g(k){try{return localStorage.getItem(k)||''}catch(e){return ''}}
 function sv(k,v){try{if(v)localStorage.setItem(k,v);else localStorage.removeItem(k)}catch(e){}}
+function heal(){if(g('sofer_share_ak')&&!g('sofer_share_ep')){sv('sofer_share_ak','');var o=st();o.paired=false;delete o.codeExp;sv('sofer_share_state',JSON.stringify(o))}}
 function st(){try{return JSON.parse(g('sofer_share_state'))||{}}catch(e){return {}}}
 function put(o){sv('sofer_share_state',JSON.stringify(o))}
 function E(x){return esc(x)}
@@ -3488,7 +3489,7 @@ window.rvSend=async function(q){var o=st();if(!o.on||!g('sofer_share_ak'))return
  try{await call('share_put',{snapshot:snap()});o.sentAt=Date.now();put(o);if(!q)toast('נשלח')}catch(e){if(!q)toast(em(e))}rvDraw()};
 window.rvSetup=async function(){var ep=val('rv-ep'),cd=val('rv-sc');if(!/^https:\/\/script\.google\.com\/macros\/s\/[A-Za-z0-9_-]+\/exec$/.test(ep)){errUi='הכתובת צריכה להיות כתובת exec של Apps Script';return rvDraw()}
  sv('sofer_share_ep',ep);try{var r=await call('admin_claim',{code:cd});sv('sofer_share_ak',r.admin_key);var o=st();o.on=true;o.paired=false;put(o);errUi=''}catch(e){sv('sofer_share_ep','');errUi=em(e)}rvDraw()};
-window.rvToggle=async function(){var o=st();if(o.on){return rvOff()}
+window.rvToggle=async function(){heal();var o=st();if(o.on){return rvOff()}
  if(!g('sofer_share_ak')){o.on=true;put(o);return rvDraw()}
  o.on=true;o.paired=false;put(o);rvDraw()};
 window.rvCode=async function(){try{var r=await call('pair_create');codeUi=r.code;var o=st();o.codeExp=Date.now()+600000;put(o);errUi=''}catch(e){errUi=em(e)}rvDraw();rvPoll()};
@@ -3496,11 +3497,11 @@ function rvPoll(){clearInterval(poll);poll=setInterval(async function(){var o=st
  try{var r=await call('status');if(r.paired){o.paired=true;put(o);codeUi='';clearInterval(poll);await rvSend(true)}}catch(e){}},5000)}
 window.rvOff=async function(){var o=st();try{if(g('sofer_share_ak'))await call('share_clear')}catch(e){toast('לא הצלחתי לנתק בשרת. נסה שוב');return}
  o.on=false;o.paired=false;o.sentAt=0;put(o);codeUi='';rvDraw();toast('החיבור נותק')};
-window.rvOpen=async function(){document.getElementById('rv-ov').hidden=false;var o=st();if(o.on&&g('sofer_share_ak')&&!o.paired){try{var r=await call('status');if(r.paired){o.paired=true;put(o)}else rvPoll()}catch(e){}}rvDraw()};
+window.rvOpen=async function(){heal();document.getElementById('rv-ov').hidden=false;var o=st();if(o.on&&g('sofer_share_ak')&&!o.paired){try{var r=await call('status');if(r.paired){o.paired=true;put(o)}else rvPoll()}catch(e){}}rvDraw()};
 window.rvClose=function(){clearInterval(poll);document.getElementById('rv-ov').hidden=true};
 window.rvLink=function(){return VIEWER+'#e='+encodeURIComponent(g('sofer_share_ep'))};
 window.rvCopy=function(){var l=rvLink();(navigator.clipboard?navigator.clipboard.writeText(l):Promise.reject()).then(function(){toast('הקישור הועתק')},function(){prompt('העתק את הקישור',l)})};
-window.rvDraw=function(){var o=st(),b=document.getElementById('rv-body');if(!b)return;
+window.rvDraw=function(){heal();var o=st(),b=document.getElementById('rv-body');if(!b)return;
  var h='<h3>שיתוף עם רבקה</h3><p>רבקה רואה בלבד. היא לא יכולה לשנות כלום. אתה כותב, היא צופה.</p><div class="rvs"><span>שיתוף</span><button type="button" class="rvtg'+(o.on?' on':'')+'" onclick="rvToggle()" aria-label="שיתוף"></button></div>';
  if(errUi)h+='<p style="color:var(--bad,#A3261E)">'+E(errUi)+'</p>';
  if(!o.on)h+='<p>כבוי. שום דבר לא נשלח.</p>';
