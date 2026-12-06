@@ -822,7 +822,7 @@ body.dz-home main.dz-col>.mut{display:none}
 </style>
 <style id="home-fx">
 html #h3{padding-bottom:0;min-height:0}
-html #h3::after{content:'';display:block;height:calc(170px + env(safe-area-inset-bottom,0px))}
+html #h3::after{content:'';display:block;height:calc(112px + env(safe-area-inset-bottom,0px))}
 html #h3 .h3hl{display:flex;align-items:center;gap:8px}
 html #h3 .h3thm{width:36px;height:36px;border-radius:50%;display:flex;align-items:center;justify-content:center;cursor:pointer;color:#6E5C4E;background:linear-gradient(145deg,#F9EFE9,#E7D5C9);box-shadow:4px 4px 9px #D5BFAF,-4px -4px 9px #FFFCF9}
 html[data-theme="dark"] #h3 .h3thm{color:#F0C79B;background:linear-gradient(145deg,#292122,#1E1819);box-shadow:4px 4px 9px #050304,-4px -4px 9px #3D3232}
@@ -3365,7 +3365,7 @@ window.h3Html=function(){
     if(!rows2)rows2='<div class="trow"><p>אין פריטים '+(sel===t0?'להיום':'ביום הזה')+'</p></div>';
     if(H3E&&!agSaved())rows2+='<div class="h3more" role="button" onclick="h3Ed()">דוגמאות בלבד · לחץ לעריכה</div>';
     var ttl=sel===t0?'היום בלו״ז':sel===addDaysIso(t0,1)?'מחר בלו״ז':'יום '+(new Intl.DateTimeFormat('he',{weekday:'long'}).format(new Date(sel+'T12:00:00')).replace(/^יום\s*/,''))+' בלו״ז';
-    return h.slice(0,i0)+'<div class="today-card h3d"><h3>'+ttl+(H3E?'<span class="h3edit" role="button" tabindex="0" onclick="h3Ed()">עריכה</span>':'')+'</h3><div class="cds">'+chips+'</div>'+rows2+'</div></div></div>';
+    return h.slice(0,i0)+'<div class="today-card h3d"><h3>'+ttl+(H3E?'<span class="h3edit" role="button" tabindex="0" onclick="h3Ed()">עריכה</span>':'')+'</h3><div class="cds">'+chips+'</div>'+rows2+'</div>'+safe(wcHtml,'')+'</div></div>';
   }
   if(H3C){
     var cut=h.indexOf('<div class="wells">');

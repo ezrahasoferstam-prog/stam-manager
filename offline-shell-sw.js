@@ -5,10 +5,10 @@
    2. קבצי אפליקציה מוגשים רק מהמטמון המאומת של השחרור הפעיל. תגובות רשת של קבצי אפליקציה לעולם לא נכנסות למטמון ולא משמשות.
    3. שמות המטמונים נושאים את נתיב ההתקנה ואת השחרור. חיפוש, שמירה וניקוי נוגעים רק במטמונים של אותה התקנה.
    4. אינו שולח נתונים, אינו מסנכרן, ואינו נוגע בנתוני המשתמש או בשום אחסון אחר. */
-var REL='release-20261203-ezra5';
+var REL='release-20261206-graph2';
 var CORE=["./", "./index.html", "./7-stk2-manifest.webmanifest", "./1-practice-feature.js", "./1-2-lesson-mail.js?v=20261117", "./offline-support.js", "./1-stk3-32.png", "./3-stk3-180.png", "./4-stk3-192.png", "./5-stk3-512.png", "./6-stk3-maskable-512.png", "./1-7-hero-megillah.jpg", "./2-stk3-48.png"];
 var DIGESTS={
- "index.html": "0b131953171d0bd0e2da7f58836e2e2f38edc9509d6d9be0a9fe0c8489059996",
+ "index.html": "546b4bdf055ccbca7cf962d9b8d0be151fea8c748809a1abd881eeffe88771af",
  "7-stk2-manifest.webmanifest": "268c05f952e9f0ea07518eefb867f6eef0c50fb4829aca1baa5d0ebf5c87ccaa",
  "1-practice-feature.js": "3dafe5a3dcfb7602e507f5901c61a1b6fc6858bd93f3271ec28176fdafcb7985",
  "1-2-lesson-mail.js": "ad1d3c8a2ab09db811177853238a0379b044ffce4d594abd42a9a9a48feb3ed5",
@@ -132,3 +132,4 @@ self.addEventListener('fetch',function(e){
     return}
   if(u.hostname==='fonts.googleapis.com'||u.hostname==='fonts.gstatic.com'){e.respondWith(swrFont(req));return}
 });
+
