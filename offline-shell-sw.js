@@ -1,25 +1,25 @@
-/* שירות offline של האפליקציה. שחרור: release-20261203-ezra5
+/* שירות offline של האפליקציה. שחרור: release-20261206-seal1
    עקרונות:
    1. גרסה היא חבילה שלמה. כל הקבצים מורדים ומאומתים מול רשימת הגיבובים של השחרור הזה לפני שנכתב אחד מהם למטמון.
       כשל (קובץ חסר או גיבוב שגוי) מבטל את ההתקנה, והגרסה התקינה הקודמת ממשיכה לעבוד, גם בלי אינטרנט.
    2. קבצי אפליקציה מוגשים רק מהמטמון המאומת של השחרור הפעיל. תגובות רשת של קבצי אפליקציה לעולם לא נכנסות למטמון ולא משמשות.
    3. שמות המטמונים נושאים את נתיב ההתקנה ואת השחרור. חיפוש, שמירה וניקוי נוגעים רק במטמונים של אותה התקנה.
    4. אינו שולח נתונים, אינו מסנכרן, ואינו נוגע בנתוני המשתמש או בשום אחסון אחר. */
-var REL='release-20261206-graph2';
-var CORE=["./", "./index.html", "./7-stk2-manifest.webmanifest", "./1-practice-feature.js", "./1-2-lesson-mail.js?v=20261117", "./offline-support.js", "./1-stk3-32.png", "./3-stk3-180.png", "./4-stk3-192.png", "./5-stk3-512.png", "./6-stk3-maskable-512.png", "./1-7-hero-megillah.jpg", "./2-stk3-48.png"];
+var REL='release-20261206-seal1';
+var CORE=["./", "./index.html", "./7-stk2-manifest.webmanifest", "./1-practice-feature.js", "./1-2-lesson-mail.js?v=20261117", "./offline-support.js", "./1-stk4-32.png", "./3-stk4-180.png", "./4-stk4-192.png", "./5-stk4-512.png", "./6-stk4-maskable-512.png", "./1-7-hero-megillah.jpg", "./2-stk4-48.png"];
 var DIGESTS={
- "index.html": "546b4bdf055ccbca7cf962d9b8d0be151fea8c748809a1abd881eeffe88771af",
- "7-stk2-manifest.webmanifest": "268c05f952e9f0ea07518eefb867f6eef0c50fb4829aca1baa5d0ebf5c87ccaa",
+ "index.html": "3dbc8fb5fb0f60076904df16726d6cfad0eb0ca6c4ce7aa64d463aa20d2ead17",
+ "7-stk2-manifest.webmanifest": "3a40e1457a73c9c17ed3605d8a9e30f4dab3a9fc0d6c2edab0950948c14bf2cc",
  "1-practice-feature.js": "3dafe5a3dcfb7602e507f5901c61a1b6fc6858bd93f3271ec28176fdafcb7985",
  "1-2-lesson-mail.js": "ad1d3c8a2ab09db811177853238a0379b044ffce4d594abd42a9a9a48feb3ed5",
  "offline-support.js": "ac713d821dab3bad11a2a0c0b099d40adfc7f88a8b9a5e0deb85155f6e2d8e43",
- "1-stk3-32.png": "3417ee50128e049726447e69924946a180a6a68b7c77f0e946fa0521945552ea",
- "3-stk3-180.png": "3a8e2f7990e4543b0b213d9a460efe7e750284988109adc25c0adc022371ab22",
- "4-stk3-192.png": "c903fa63288c854fea72e08979e0df9c862258aa81e7539cad11e338af2d54ef",
- "5-stk3-512.png": "be2f54af89af870be57213f4282a994252dd29e82399996e64ce4f8ac2c3ad41",
- "6-stk3-maskable-512.png": "93f1a2032e5e0456b8bb3558de0c138f7d8ef37ba2212be45d1ae3cda92e9e7f",
+ "1-stk4-32.png": "d0e4efa88c39f5d67624f0cfbb3ca559693b08c2f734895c1b476b393f3ccc34",
+ "3-stk4-180.png": "57a5d412c2c97904cc994912b88784850125a07c6550910c469e47b0b2c73c55",
+ "4-stk4-192.png": "2e22b9ad5e88a9e4b3fa1920aec0ba68080323d8ba1f24a275f71a873b755551",
+ "5-stk4-512.png": "90ebf17bab4aa1c74907b6233a11fd6399c9195ab8bf6e20d5acd0f99467c6ee",
+ "6-stk4-maskable-512.png": "9197df0188570a757b76522a5711d5e732acc68997eefcdd3ec9e61d53dbd363",
  "1-7-hero-megillah.jpg": "4927a609cfd4c053f1d8f4d6d4a2133abff5f51f7c38a60921eb74bb967530eb",
- "2-stk3-48.png": "d373be30de39af30c93f3f94889230f37c3accf94705db8675ad6f2a7708dad9"
+ "2-stk4-48.png": "d818bc08017533444bc6aadb9e9977afbe7a68af04cb09c2c4ff923a30fa9e2e"
 };
 var SCOPE_URL=new URL('./',self.location.href),SCOPE=SCOPE_URL.pathname;
 function slug(p){return p.replace(/[^A-Za-z0-9]/g,function(c){return '_'+c.charCodeAt(0).toString(16)})}
