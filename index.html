@@ -1690,7 +1690,7 @@ function viewWriteActive(){
   var el=S.orders.filter(function(o){return wopen(o)&&writingRemaining(o)>0&&(hasW(o,'r')||hasW(o,'t'))});
   var wLast={};S.writing.forEach(function(w){if(w.words>0&&(!wLast[w.oid]||w.date>wLast[w.oid]))wLast[w.oid]=w.date});
   el=el.map(function(o,i){return {o:o,i:i,s:wLast[o.id]||''}}).sort(function(a,b){if(!!a.s!==!!b.s)return a.s?-1:1;if(a.s&&a.s!==b.s)return a.s>b.s?-1:1;var da=a.o.due||'9999',db=b.o.due||'9999';return da<db?-1:da>db?1:a.i-b.i}).map(function(x){return x.o});
-  if(!el.length)return weekGoalCard()+availCard()+recPace()+'<div class="card"><div class="empty">אין הזמנות עם פרשיות פתוחות. כשתסמן פרשיות בהזמנת תפילין, תוכל לעקוב כאן אחרי הכתיבה.</div></div>';
+  if(!el.length)return weekGoalCard()+workTimeCard()+availCard()+recPace()+'<div class="card"><div class="empty">אין הזמנות עם פרשיות פתוחות. כשתסמן פרשיות בהזמנת תפילין, תוכל לעקוב כאן אחרי הכתיבה.</div></div>';
   var co=findO(Number(curW));if(!co||el.indexOf(co)<0)co=el[0];curW=String(co.id);
   var pairs=PAIRS.filter(function(pr){return hasW(co,pr[0])});
   var t0=today(),from=isoAdd(-6);
@@ -1698,7 +1698,7 @@ function viewWriteActive(){
   var w7=S.writing.filter(function(w){return w.date>=from&&w.date<=t0}).reduce(function(a,w){return a+w.words},0);
   var avg=Math.round(w7/7);
   var sh='<div class="stats" style="grid-template-columns:1fr 1fr"><div class="stat"><span class="mut">כתבתי היום</span><b>'+tw+'</b></div><div class="stat"><span class="mut">ממוצע יומי (7 ימים)</span><b>'+avg+'</b></div></div>';
-  var gl=weekGoalCard()+recPace()+availCard();
+  var gl=weekGoalCard()+workTimeCard()+recPace()+availCard();
   var h='<div class="card" data-nofold="1"><b>רישום כתיבה</b><div class="grid" style="margin-top:8px"><div class="full"><label for="w_order">הזמנה</label><select id="w_order" onchange="pickW(this.value)">'+el.map(function(o){return '<option value="'+o.id+'"'+(o.id===co.id?' selected':'')+'>'+ordLabel(o)+(o.due&&o.due<today()?' \u25CF באיחור':'')+'</option>'}).join('')+'</select></div>'+wpPanel(co)+
   '<div><label for="w_pair">זוג</label><select id="w_pair" onchange="wpSel()">'+(function(){var dp=(pairs.filter(function(pr){var m=sumPair(co,pr[0]);return m.h<(S.cfg.head||400)||m.y<(S.cfg.hand||400)})[0]||pairs[0])[0];return pairs.map(function(pr){var m=sumPair(co,pr[0]),dn=m.h>=(S.cfg.head||400)&&m.y>=(S.cfg.hand||400);return '<option value="'+pr[0]+'"'+(pr[0]===dp?' selected':'')+'>'+pr[1].replace('תפילין ','')+(dn?' (הושלם)':'')+'</option>'}).join('')})()+'</select></div>'+
   '<div><label for="w_part">חלק</label><select id="w_part" onchange="wpSel()"><option value="h">ראש</option><option value="y">יד</option></select></div>'+
@@ -2284,6 +2284,19 @@ function availInfo(np){
   return r;
 }
 function setPlanPace(){S.cfg.plan=Number(val('av_pace'))||0;save()}
+function wph(){return Number(S.cfg.wph)||45}
+function setWph(){S.cfg.wph=Number(val('cfg_wph'))||45;save();render()}
+function fhm(w){var m=Math.round(w/wph()*60),h=Math.floor(m/60);return h+' שעות'+(m%60?' ו־'+(m%60)+' דקות':'')}
+function workTimeCard(){
+  var B=backlogWords(),t0=today(),from=isoAdd(-6);
+  var w7=S.writing.filter(function(w){return w.date>=from&&w.date<=t0}).reduce(function(a,w){return a+w.words},0);
+  var wg=Number(S.cfg.wgoal)||1000,wl=Math.max(0,wg-w7),pace=Number(S.cfg.plan)||Math.round(avgPace())||250;
+  var h='<div class="card"><b>כמה זמן נשאר לי לעבוד</b><div class="mut">לפי '+wph()+' מילים בשעה</div>';
+  h+='<div class="row"><span>הזמנות פתוחות</span><span class="amt">'+fhm(B)+'</span></div><div class="mut">'+B+' מילים · בערך '+Math.ceil(B/pace)+' ימי כתיבה בקצב '+pace+' ליום</div>';
+  h+='<div class="row"><span>עד היעד השבועי</span><span class="amt '+(wl?'':'ok')+'">'+(wl?fhm(wl):'✓ הושלם')+'</span></div>'+(wl?'<div class="mut">'+wl+' מילים נותרו מתוך '+wg+'</div>':'');
+  h+='<div class="grid" style="margin-top:8px"><div><label for="cfg_wph">מילים בשעה</label><input id="cfg_wph" type="number" inputmode="numeric" value="'+wph()+'" onchange="setWph()"></div></div>';
+  return h+'</div>';
+}
 function availCard(){
   var np=Number(val('av_pairs'))||1,a=availInfo(np);
   var h='<div class="card"><b>מתי אני פנוי להזמנה חדשה?</b><div class="grid" style="margin-top:8px"><div><label for="av_pairs">כמה זוגות פרשיות</label><select id="av_pairs" onchange="render()"><option value="1">זוג אחד</option><option value="2">שני זוגות (רש״י + ר״ת)</option></select></div><div><label for="av_pace">קצב לתכנון, מילים ביום</label><input id="av_pace" type="number" inputmode="numeric" value="'+(a.plan||'')+'" placeholder="'+Math.round(a.avg)+'" onchange="setPlanPace()"></div></div>';
