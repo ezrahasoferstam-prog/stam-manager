@@ -1690,20 +1690,20 @@ function viewWriteActive(){
   var el=S.orders.filter(function(o){return wopen(o)&&writingRemaining(o)>0&&(hasW(o,'r')||hasW(o,'t'))});
   var wLast={};S.writing.forEach(function(w){if(w.words>0&&(!wLast[w.oid]||w.date>wLast[w.oid]))wLast[w.oid]=w.date});
   el=el.map(function(o,i){return {o:o,i:i,s:wLast[o.id]||''}}).sort(function(a,b){if(!!a.s!==!!b.s)return a.s?-1:1;if(a.s&&a.s!==b.s)return a.s>b.s?-1:1;var da=a.o.due||'9999',db=b.o.due||'9999';return da<db?-1:da>db?1:a.i-b.i}).map(function(x){return x.o});
-  if(!el.length)return weekGoalCard()+workTimeCard()+availCard()+recPace()+'<div class="card"><div class="empty">אין הזמנות עם פרשיות פתוחות. כשתסמן פרשיות בהזמנת תפילין, תוכל לעקוב כאן אחרי הכתיבה.</div></div>';
-  var co=findO(Number(curW));if(!co||el.indexOf(co)<0)co=el[0];curW=String(co.id);
-  var pairs=PAIRS.filter(function(pr){return hasW(co,pr[0])});
+  if(!el.length)return workMergedCard()+'<div class="card"><div class="empty">אין הזמנות עם פרשיות פתוחות. כשתסמן פרשיות בהזמנת תפילין, תוכל לעקוב כאן אחרי הכתיבה.</div></div>';
+  var co=findO(Number(curW));if(!co||el.indexOf(co)<0){co=null;curW=''}else{curW=String(co.id)}
+  var pairs=co?PAIRS.filter(function(pr){return hasW(co,pr[0])}):[];
   var t0=today(),from=isoAdd(-6);
   var tw=S.writing.filter(function(w){return w.date===t0}).reduce(function(a,w){return a+w.words},0);
   var w7=S.writing.filter(function(w){return w.date>=from&&w.date<=t0}).reduce(function(a,w){return a+w.words},0);
   var avg=Math.round(w7/7);
   var sh='<div class="stats" style="grid-template-columns:1fr 1fr"><div class="stat"><span class="mut">כתבתי היום</span><b>'+tw+'</b></div><div class="stat"><span class="mut">ממוצע יומי (7 ימים)</span><b>'+avg+'</b></div></div>';
-  var gl=weekGoalCard()+workTimeCard()+recPace()+availCard();
-  var h='<div class="card" data-nofold="1"><b>רישום כתיבה</b><div class="grid" style="margin-top:8px"><div class="full"><label for="w_order">הזמנה</label><select id="w_order" onchange="pickW(this.value)">'+el.map(function(o){return '<option value="'+o.id+'"'+(o.id===co.id?' selected':'')+'>'+ordLabel(o)+(o.due&&o.due<today()?' \u25CF באיחור':'')+'</option>'}).join('')+'</select></div>'+wpPanel(co)+
+  var gl=workMergedCard();
+  var h='<div class="card" data-nofold="1"><b>רישום כתיבה</b><div class="grid" style="margin-top:8px"><div class="full"><label for="w_order">הזמנה</label><select id="w_order" onchange="pickW(this.value)"><option value="">בחר הזמנה</option>'+el.map(function(o){return '<option value="'+o.id+'"'+(co&&o.id===co.id?' selected':'')+'>'+ordLabel(o)+(o.due&&o.due<today()?' \u25CF באיחור':'')+'</option>'}).join('')+'</select></div>'+(co?wpPanel(co):'')+(co?
   '<div><label for="w_pair">זוג</label><select id="w_pair" onchange="wpSel()">'+(function(){var dp=(pairs.filter(function(pr){var m=sumPair(co,pr[0]);return m.h<(S.cfg.head||400)||m.y<(S.cfg.hand||400)})[0]||pairs[0])[0];return pairs.map(function(pr){var m=sumPair(co,pr[0]),dn=m.h>=(S.cfg.head||400)&&m.y>=(S.cfg.hand||400);return '<option value="'+pr[0]+'"'+(pr[0]===dp?' selected':'')+'>'+pr[1].replace('תפילין ','')+(dn?' (הושלם)':'')+'</option>'}).join('')})()+'</select></div>'+
   '<div><label for="w_part">חלק</label><select id="w_part" onchange="wpSel()"><option value="h">ראש</option><option value="y">יד</option></select></div>'+
-  field('w_date','תאריך','date','value="'+today()+'"')+field('w_words','כמה מילים כתבת','number','inputmode="numeric" oninput="wpSel()"')+
-  '</div><button class="add" onclick="addW()">רשום כתיבה</button>'+
+  field('w_date','תאריך','date','value="'+today()+'"')+field('w_words','כמה מילים כתבת','number','inputmode="numeric" oninput="wpSel()"'):'')+
+  '</div>'+(co?'<button class="add" onclick="addW()">רשום כתיבה</button>':'')+
   '<div class="mut" style="margin-top:8px">יעד לכל זוג: ראש <input class="paid" id="cfg_h" type="number" value="'+(S.cfg.head||400)+'" onchange="setCfg()"> יד <input class="paid" id="cfg_y" type="number" value="'+(S.cfg.hand||400)+'" onchange="setCfg()"> מילים</div></div>';
   h+=sh+gl;
   var log=S.writing.filter(function(w){var o=findO(w.oid);return o&&wopen(o)&&writingRemaining(o)>0}).slice(0,30);
@@ -2308,6 +2308,47 @@ function workTimeCard(){
   var h='<div class="card"><b>כמה זמן נשאר לי לעבוד</b><div class="mut">לפי '+wph()+' מילים בשעה</div>';
   h+='<div style="display:flex;gap:10px;flex-wrap:wrap;justify-content:center;margin:10px 0">'+clockBox('הזמנות פתוחות',B,'var(--gold)','',B>0?1:0)+clockBox('פיגורים',L,L>0?'var(--bad)':'var(--ok)','',B>0?L/B:0)+clockBox('יעד שבועי',wl,'var(--acc)','',wg?Math.min(1,w7/wg):0)+'</div>';
   h+='<div class="grid" style="margin-top:8px"><div><label for="cfg_wph">מילים בשעה</label><input id="cfg_wph" type="number" inputmode="numeric" value="'+wph()+'" onchange="setWph()"></div></div>';
+  return h+'</div>';
+}
+function workMergedCard(){
+  var B=backlogWords(),L=lateWords(),t0=today(),from=isoAdd(-6);
+  var w7=S.writing.filter(function(w){return w.date>=from&&w.date<=t0}).reduce(function(a,w){return a+w.words},0);
+  var wg=Number(S.cfg.wgoal)||1000,pg=Number(S.cfg.pgoal)||1200,wl=Math.max(0,wg-w7);
+  var tp=(S.recurring||[]).filter(function(t){return !t.off&&t.parts&&t.parts.p!==undefined});
+  var np=Number(val('av_pairs'))||1,a=availInfo(np);
+  var tt='כמה נשאר לי לעבוד · מתי אני פנוי להזמנה חדשה';
+  if(a.status==='ok')tt+=' · '+fdate(a.date);else if(a.status==='over')tt+=' · הקצב לא מספיק';
+  var h='<div class="card"><b>'+tt+'</b><div class="mut">לפי '+wph()+' מילים בשעה · נמדד לפי 7 הימים האחרונים</div>';
+  h+='<div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin:6px 0 2px">'+clockBox('הזמנות פתוחות',B,'var(--gold)','',B>0?1:0)+clockBox('פיגורים',L,L>0?'var(--bad)':'var(--ok)','',B>0?L/B:0)+clockBox('יעד שבועי',wl,'var(--acc)','',wg?Math.min(1,w7/wg):0)+(w7>=wg?clockBox('יעד אישי',Math.max(0,pg-w7),'var(--ok)','',pg?Math.min(1,w7/pg):0):'')+'</div>';
+  if(w7>=pg)h+='<div class="ok">✓ היעד השבועי והיעד האישי הושלמו</div>';
+  else if(w7>=wg)h+='<div class="ok">✓ היעד השבועי הושלם</div><div class="mut">נותרו '+(pg-w7)+' מילים ליעד האישי</div>';
+  else h+='<div class="mut">כתבת '+w7+' מילים ב־7 הימים האחרונים · נותרו '+(wg-w7)+' מילים ליעד השבועי</div>';
+  if(tp.length){
+    var hd=S.cfg.head||400,hn=S.cfg.hand||400,weekly=tp.length*(hd+hn);
+    var open=S.orders.filter(function(o){return o.rid&&o.status!=='נמסר'&&tp.some(function(t){return t.id===o.rid})});
+    var rem=0,late=0,first=null;
+    open.forEach(function(o){PAIRS.forEach(function(pr){if(hasPar(o,pr[0])){
+      var r=Math.max(0,hd-sumW(o.id,pr[0],'h'))+Math.max(0,hn-sumW(o.id,pr[0],'y'));
+      rem+=r;
+      if(r>0){if(o.due&&o.due<t0)late++;if(!first||(o.due||'9999')<(first.o.due||'9999'))first={o:o,r:r}}
+    }})});
+    h+='<div class="row"><span>דרוש בשבוע להזמנות הקבועות</span><span class="amt">'+weekly+' מילים</span></div>';
+    h+='<div class="row"><span>נשארו לכתוב בהזמנות קבועות פתוחות</span><span class="amt">'+rem+' מילים</span></div>';
+    if(late)h+='<div class="bad">'+late+' זוגות בהזמנות קבועות עם מילים שנותרו ותאריך מסירה שעבר</div>';
+    if(first){var dl=first.o.due?Math.max(1,dayNum(first.o.due)-dayNum(t0)):0;if(dl&&first.o.due>=t0)h+='<div class="mut">כדי לסיים את '+esc(first.o.name)+' עד '+gd(first.o.due)+' צריך בערך '+Math.ceil(first.r/dl)+' מילים ליום</div>'}
+    tp.forEach(function(t){var nx=t.next||t.first,idx=Math.round((dayNum(nx)-dayNum(t.first))/7);if(idx<(t.count||52))h+='<div class="mut">ההזמנה הבאה של '+esc(t.name)+': '+fdate(nx)+'</div>'});
+  }
+  h+='<div style="border-top:1px solid var(--line);margin-top:8px;padding-top:8px"><b>מתי אני פנוי להזמנה חדשה?</b>';
+  h+='<div class="grid" style="margin-top:8px"><div><label for="av_pairs">כמה זוגות פרשיות</label><select id="av_pairs" onchange="render()"><option value="1"'+(np===1?' selected':'')+'>זוג אחד</option><option value="2"'+(np===2?' selected':'')+'>שני זוגות (רש״י + ר״ת)</option></select></div></div>';
+  h+='<div class="row"><span>קצב בפועל, 7 ימים אחרונים</span><span class="amt">'+Math.round(a.avg)+' ליום</span></div>';
+  h+='<div class="row"><span>נשארו בהזמנות פתוחות</span><span class="amt">'+a.B+' מילים</span></div>';
+  if(a.recW)h+='<div class="row"><span>הזמנות קבועות לוקחות</span><span class="amt">'+a.recW+' בשבוע</span></div>';
+  h+='<div class="row"><span>הזמנה חדשה</span><span class="amt">'+a.W+' מילים</span></div>';
+  if(a.status==='ok')h+='<div class="row"><b>סיום משוער</b><b class="amt ok" style="font-size:18px">'+fdate(a.date)+'</b></div><div class="mut">בערך '+a.days+' ימים מהיום. כדאי להוסיף מרווח ביטחון.</div>';
+  else if(a.status==='over')h+='<div class="bad" style="margin-top:6px">הקצב לתכנון ('+Math.round(a.pace)+' ביום) לא מספיק אפילו להזמנות הקבועות ('+Math.ceil(a.recW/7)+' ביום). צריך להעלות קצב או להשהות הזמנה קבועה.</div>';
+  else h+='<div class="mut" style="margin-top:6px">עוד אין נתוני כתיבה מ־7 הימים האחרונים. כתוב קצב לתכנון בהגדרות החישוב כדי לראות תאריך.</div>';
+  h+='</div>';
+  h+='<details class="csfold"><summary>הגדרות החישוב</summary><div class="grid" style="margin-top:8px"><div><label for="cfg_wph">מילים בשעה</label><input id="cfg_wph" type="number" inputmode="numeric" value="'+wph()+'" onchange="setWph()"></div><div><label for="cfg_wg">יעד שבועי (מילים)</label><input id="cfg_wg" type="number" inputmode="numeric" value="'+wg+'" onchange="setCfg()"></div><div><label for="cfg_pg">יעד אישי (מילים)</label><input id="cfg_pg" type="number" inputmode="numeric" value="'+pg+'" onchange="setCfg()"></div><div><label for="av_pace">קצב לתכנון, מילים ביום</label><input id="av_pace" type="number" inputmode="numeric" value="'+(a.plan||'')+'" placeholder="'+Math.round(a.avg)+'" onchange="setPlanPace()"></div></div></details>';
   return h+'</div>';
 }
 function availCard(){
