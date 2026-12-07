@@ -2287,13 +2287,26 @@ function setPlanPace(){S.cfg.plan=Number(val('av_pace'))||0;save()}
 function wph(){return Number(S.cfg.wph)||45}
 function setWph(){S.cfg.wph=Number(val('cfg_wph'))||45;save();render()}
 function fhm(w){var m=Math.round(w/wph()*60),h=Math.floor(m/60);return h+' שעות'+(m%60?' ו־'+(m%60)+' דקות':'')}
+function lateWords(){
+  var rem=0,hd=S.cfg.head||400,hn=S.cfg.hand||400,t0=today();
+  S.orders.forEach(function(o){if(!wopen(o)||!(o.due&&o.due<t0&&o.status!=='נמסר'))return;PAIRS.forEach(function(pr){if(hasW(o,pr[0]))rem+=Math.max(0,hd-sumW(o.id,pr[0],'h'))+Math.max(0,hn-sumW(o.id,pr[0],'y'))})});
+  return rem;
+}
+function lateCount(){var t0=today();return S.orders.filter(function(o){return o.status!=='נמסר'&&o.due&&o.due<t0}).length}
+function clockBox(title,words,col,sub,frac){
+  var m=Math.round(words/wph()*60),hh=Math.floor(m/60),mm=m%60,C=2*Math.PI*44,f=Math.max(0,Math.min(1,frac)),done=words<=0;
+  var svg='<svg viewBox="0 0 100 100" width="112" height="112" role="img" aria-label="חסרות '+hh+' שעות ו־'+mm+' דקות"><circle cx="50" cy="50" r="44" fill="var(--sheet)" stroke="var(--line)" stroke-width="7"/>'
+   +(f>0?'<circle cx="50" cy="50" r="44" fill="none" stroke="'+col+'" stroke-width="7" stroke-linecap="round" stroke-dasharray="'+(C*f).toFixed(1)+' '+C.toFixed(1)+'" transform="rotate(-90 50 50)"/>':'')
+   +(done?'<text x="50" y="58" text-anchor="middle" font-size="26" font-weight="700" fill="'+col+'">✓</text>'
+   :'<text x="50" y="52" text-anchor="middle" font-size="19" font-weight="700" fill="'+col+'" direction="ltr">'+hh+':'+String(mm).padStart(2,'0')+'</text><text x="50" y="66" text-anchor="middle" font-size="9" fill="var(--mut)">שעות חסרות</text>')+'</svg>';
+  return '<div style="flex:1;min-width:96px;text-align:center"><div style="font-weight:700;margin-bottom:4px">'+title+'</div>'+svg+'</div>';
+}
 function workTimeCard(){
-  var B=backlogWords(),t0=today(),from=isoAdd(-6);
+  var B=backlogWords(),L=lateWords(),LC=lateCount(),t0=today(),from=isoAdd(-6);
   var w7=S.writing.filter(function(w){return w.date>=from&&w.date<=t0}).reduce(function(a,w){return a+w.words},0);
   var wg=Number(S.cfg.wgoal)||1000,wl=Math.max(0,wg-w7),pace=Number(S.cfg.plan)||Math.round(avgPace())||250;
   var h='<div class="card"><b>כמה זמן נשאר לי לעבוד</b><div class="mut">לפי '+wph()+' מילים בשעה</div>';
-  h+='<div class="row"><span>הזמנות פתוחות</span><span class="amt">'+fhm(B)+'</span></div><div class="mut">'+B+' מילים · בערך '+Math.ceil(B/pace)+' ימי כתיבה בקצב '+pace+' ליום</div>';
-  h+='<div class="row"><span>עד היעד השבועי</span><span class="amt '+(wl?'':'ok')+'">'+(wl?fhm(wl):'✓ הושלם')+'</span></div>'+(wl?'<div class="mut">'+wl+' מילים נותרו מתוך '+wg+'</div>':'');
+  h+='<div style="display:flex;gap:10px;flex-wrap:wrap;justify-content:center;margin:10px 0">'+clockBox('הזמנות פתוחות',B,'var(--gold)','',B>0?1:0)+clockBox('פיגורים',L,L>0?'var(--bad)':'var(--ok)','',B>0?L/B:0)+clockBox('יעד שבועי',wl,'var(--acc)','',wg?Math.min(1,w7/wg):0)+'</div>';
   h+='<div class="grid" style="margin-top:8px"><div><label for="cfg_wph">מילים בשעה</label><input id="cfg_wph" type="number" inputmode="numeric" value="'+wph()+'" onchange="setWph()"></div></div>';
   return h+'</div>';
 }
