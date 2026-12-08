@@ -861,6 +861,18 @@ html #h3n .nav,html[data-theme="dark"] #h3n .nav{position:fixed !important;left:
  color:#5A3416;background:linear-gradient(145deg,#F7CF95,#E4A55E);
  box-shadow:0 4px 10px rgba(226,147,79,.55),inset 1px 1px 3px #FAD4AC,inset -1px -1px 3px #C07334;cursor:pointer}
 </style>
+<style>
+/* new-order popup sheet */
+#pv-ov{position:fixed;inset:0;z-index:52;display:flex;align-items:center;justify-content:center;padding:12px;
+ background:var(--d-scrim);-webkit-backdrop-filter:blur(18px) saturate(1.2);backdrop-filter:blur(18px) saturate(1.2)}
+#pv-ov[hidden]{display:none}
+#pv-ov .pv-sh{width:100%;max-width:460px;max-height:calc(100dvh - 24px);overflow:auto;border-radius:28px;
+ background:var(--d-bg);padding:10px 12px 18px;box-shadow:0 18px 50px rgba(0,0,0,.35)}
+#pv-ov .pv-sh-top{display:flex;align-items:center;justify-content:space-between;margin:2px 4px 8px}
+#pv-ov .pv-ttl{font-size:18px;font-weight:800;color:var(--ink)}
+#pv-ov .pv-x{border:1px solid var(--line);cursor:pointer;width:40px;height:40px;border-radius:20px;
+ font-size:15px;font-weight:800;color:var(--ink);background:transparent;font-family:inherit}
+</style>
 </head>
 <body>
 <div id="dz-splash" aria-hidden="true"><span class="logo"></span></div>
@@ -3597,7 +3609,36 @@ var _sv=window.save,tm=null;
 window.save=function(){var r=_sv.apply(this,arguments);var o=st();if(o.on&&o.paired){clearTimeout(tm);tm=setTimeout(function(){rvSend(true)},3000)}return r};
 })();
 </script>
-<script>window.pvNewOrder=function(){try{editId=null;exN=1;clearForm('orders')}catch(e){}try{dzClose()}catch(e){}setTab('orders');window.scrollTo(0,0)};</script>
+<div id="pv-ov" hidden onclick="if(event.target===this)pvOrderClose()"><div class="pv-sh" role="dialog" aria-modal="true" aria-label="הזמנה חדשה"><div class="pv-sh-top"><b class="pv-ttl">הזמנה חדשה</b><button type="button" class="pv-x" onclick="pvOrderClose()" aria-label="סגירה">✕</button></div><div id="pv-order-slot"></div></div></div>
+<script>
+function pvOrderWire(card){card.querySelectorAll('button').forEach(function(b){var oc=b.getAttribute('onclick')||'';
+ if(oc.indexOf("add('orders')")>-1)b.setAttribute('onclick','pvOrderSave()');
+ else if(oc.indexOf('exAdd(')>-1)b.setAttribute('onclick',oc.replace(/exAdd\(/g,'pvExAdd('))})}
+function pvOrderBuild(){var slot=document.getElementById('pv-order-slot');slot.innerHTML='';
+ var tmp=document.createElement('div');tmp.innerHTML=viewOrders();
+ var card=tmp.querySelector('.card');if(!card)return;
+ pvOrderWire(card);slot.appendChild(card);
+ document.querySelectorAll('#pv-order-slot input[type=date]').forEach(updHd);
+ setTimeout(function(){try{calcTotal()}catch(e){}},0)}
+window.pvNewOrder=function(){try{editId=null;exN=1}catch(e){}
+ try{if(typeof dzClose==='function')dzClose()}catch(e){}
+ window.pvPrevTab=(typeof tab!=='undefined')?tab:'home';
+ if(window.pvPrevTab==='orders'){try{setTab('home')}catch(e){}}
+ pvOrderBuild();
+ document.getElementById('pv-ov').hidden=false;
+ var nm=document.getElementById('o_name');if(nm)try{nm.focus({preventScroll:true})}catch(e){}};
+window.pvOrderSave=function(){var n0=S.orders.length;add('orders');if(S.orders.length>n0)pvOrderClose()};
+window.pvOrderClose=function(){document.getElementById('pv-ov').hidden=true;
+ var s=document.getElementById('pv-order-slot');if(s)s.innerHTML='';
+ var t=window.pvPrevTab;window.pvPrevTab=null;
+ if(t&&t!=='home'&&typeof tab!=='undefined'&&tab!==t){try{setTab(t)}catch(e){}}};
+window.pvExAdd=function(d){var slot=document.getElementById('pv-order-slot'),keep={};
+ slot.querySelectorAll('input[id],select[id],textarea[id]').forEach(function(e){keep[e.id]=e.type==='checkbox'?e.checked:e.value});
+ exN=Math.max(1,exN+d);pvOrderBuild();
+ for(var k in keep){var e=document.getElementById(k);if(e){if(e.type==='checkbox')e.checked=keep[k];else e.value=keep[k]}}
+ try{calcTotal()}catch(e){}};
+document.addEventListener('keydown',function(e){if(e.key==='Escape'){var ov=document.getElementById('pv-ov');if(ov&&!ov.hidden)pvOrderClose()}});
+</script>
 </body>
 </html>
 <script id="yeshiva-plan">
