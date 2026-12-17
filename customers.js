@@ -666,7 +666,11 @@ function lsDetails(c){var cid=c.id,ex=expTot(cid),h='';
     var nxL=courseNextLabel(c);
     h+='<details class="csfold"><summary>מערכת ושיעור הבא'+(nxL?' · '+nxL:'')+'</summary><div class="sub">'+(nxL?'<div class="row"><span>השיעור הבא</span><span class="amt">'+nxL+'</span></div>':'<div class="mut">לא נקבעה מערכת קבועה לקורס הזה</div>')+schedEditor(c)+upcomingLessons(c)+'</div></details>';
   return h}
-function lsCourse(c){
+function lsCov(){var cov={},m=cfCC();try{cfEnsure()}catch(e){}
+  cfList().forEach(function(c){var q=cfQCalc(c),av=q.rows.reduce(function(a,r){return a-r.amt},0);if(!(av>0))return;
+    cfScope(c).filter(function(l){return !(cfIsI(l.course)&&m[l.course])&&st(l)!=='paid'&&lc(l)>0}).sort(function(a,b){return a.date<b.date?-1:a.date>b.date?1:a.id-b.id}).some(function(l){var a=lc(l);if(av+0.001<a)return true;cov[l.id]=1;av=cfR(av-a)})});
+  return cov}
+function lsCourse(c){var cov=lsCov();
   var cid=c.id,real=cid!==0,all=S.lessons.filter(function(l){return inCourse(l,cid)}).sort(function(a,b){return a.date<b.date?1:a.date>b.date?-1:b.id-a.id});
   var sc=real?lsSched(c):'',nx=real?lsNext(c):'';
   var h='<button type="button" class="x lsback" onclick="lsGo(0)">→ כל הקורסים</button>';
@@ -674,7 +678,7 @@ function lsCourse(c){
     '<button type="button" class="add" style="margin:12px 0 0" onclick="plLesson('+cid+')">הזנת שיעור</button></div>';
   var vis=lsAll?all:all.slice(0,8);
   h+='<div class="card" data-nofold="1"><b>שיעורים'+(all.length?' ('+all.length+')':'')+'</b>'+(vis.length?vis.map(function(l){var s=st(l),t=l.topic||l.wrote||'';
-    return '<details class="csfold lsl"><summary><span>'+lsD(l.date)+(l.all||!real||c.students.length<2?'':' · '+esc(l.name))+(l.hours&&Number(l.hours)!==1?' · '+fh(Number(l.hours))+' שעות':'')+(t?'<i class="mut"> · '+esc(String(t).slice(0,40))+'</i>':'')+'</span><span class="lss s-'+s+'">'+(s==='paid'?'שולם':s==='invoiced'?'חשבונית':'פתוח')+'</span></summary>'+lessonRow(l)+'</details>'}).join(''):'<div class="empty">עוד אין שיעורים</div>')+
+    return '<details class="csfold lsl"><summary><span>'+lsD(l.date)+(l.all||!real||c.students.length<2?'':' · '+esc(l.name))+(l.hours&&Number(l.hours)!==1?' · '+fh(Number(l.hours))+' שעות':'')+(t?'<i class="mut"> · '+esc(String(t).slice(0,40))+'</i>':'')+'</span><span class="lss s-'+(cov[l.id]?'paid':s)+'">'+(s==='paid'?'שולם':cov[l.id]?'שולם מראש':s==='invoiced'?'חשבונית':'פתוח')+'</span></summary>'+lessonRow(l)+'</details>'}).join(''):'<div class="empty">עוד אין שיעורים</div>')+
     (all.length>vis.length?'<button type="button" class="x" style="width:100%;margin-top:8px" onclick="lsAll=true;render()">כל '+all.length+' השיעורים</button>':'')+'</div>';
   if(real){h+='<div class="card" data-nofold="1"><b>פרטי הקורס</b>'+lsDetails(c)+'</div>';}
   var un=all.filter(function(l){return st(l)!=='paid'});
