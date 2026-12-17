@@ -285,13 +285,16 @@ function cfBalT(b){return b>0?'נשאר לתשלום '+cfM(b):b<0?'שילם מר
 function cfBal(b){return '<span class="amt '+(b>0?'bad':'ok')+'">'+(b>0?cfM(b):b<0?'מראש '+cfM(-b):'שולם ✓')+'</span>'}
 function cfOpenC(id){cfCur=id;if(tab!=='cust')setTab('cust');else render();window.scrollTo(0,0)}
 function cfSearch(v){cfQ=v;var l=document.getElementById('cf_list');if(l)l.innerHTML=cfRows()}
+/* "שולם" רק כשבאמת נרשם כסף. הזמנה בלי מחיר אינה שולמה */
+function cfBal0(x){if(x.t)return cfBal(x.t);var A=x.k.old.concat(x.k.now);if(A.some(function(o){return !(owed(o)>0)}))return '<span class="amt">חסר מחיר</span>';
+  var q=cfQCalc(x.c);return x.k.paid>0||q.paid>0||A.some(function(o){return (o.paid||0)>0})?cfBal(0):'<span class="amt mut">אין חוב</span>'}
 function cfRows(){
   var q=osNorm(cfQ),ix=cfIx(),L=cfList().map(function(c){return {c:c,k:cfCalc(c,ix),t:cfTot(c,ix)}}).filter(function(x){return !q||cfHay(x.c).indexOf(q)>-1});
   L.sort(function(a,b){return (b.t>0)-(a.t>0)||b.t-a.t||a.c.name.localeCompare(b.c.name,'he')});
   if(!L.length)return '<div class="empty">'+(q?'לא נמצא לקוח כזה':'עוד אין לקוחות. תיק נפתח לבד עם ההזמנה הראשונה  או עם השיעור הראשון.')+'</div>';
   var hid=q?[]:L.filter(function(x){return !x.t}),vis=q||cfShowZero?L:L.filter(function(x){return x.t});
-  return vis.map(function(x){var n=x.k.old.length+x.k.now.length;return '<button type="button" class="cfrow" onclick="cfOpenC('+x.c.id+')"><span class="cfn"><b>'+esc(x.c.name)+'</b><span class="mut">'+cfCount(x.c,n)+((x.c.phones||[])[0]?' · <span dir="ltr">'+esc(x.c.phones[0])+'</span>':'')+'</span></span>'+cfBal(x.t)+'</button>'}).join('')+
-   (hid.length?'<button type="button" class="x" style="width:100%;margin-top:10px" onclick="cfShowZero=!cfShowZero;cfSearch(cfQ)">'+(cfShowZero?'להסתיר מי ששילם הכול':'עוד '+(hid.length===1?'לקוח אחד ששילם הכול':hid.length+' לקוחות ששילמו הכול'))+'</button>':'')}
+  return vis.map(function(x){var n=x.k.old.length+x.k.now.length;return '<button type="button" class="cfrow" onclick="cfOpenC('+x.c.id+')"><span class="cfn"><b>'+esc(x.c.name)+'</b><span class="mut">'+cfCount(x.c,n)+((x.c.phones||[])[0]?' · <span dir="ltr">'+esc(x.c.phones[0])+'</span>':'')+'</span></span>'+cfBal0(x)+'</button>'}).join('')+
+   (hid.length?'<button type="button" class="x" style="width:100%;margin-top:10px" onclick="cfShowZero=!cfShowZero;cfSearch(cfQ)">'+(cfShowZero?'להסתיר מי שאין לו חוב':'עוד '+(hid.length===1?'לקוח אחד בלי חוב פתוח':hid.length+' לקוחות בלי חוב פתוח'))+'</button>':'')}
 /* ---- הנהלת חשבונות: לשוניות, רשימת לקוחות וכרטיס חשבון ---- */
 var CF_TABS=[['cust','לקוחות'],['pay','תשלומים'],['cash','הכנסות'],['buys','הוצאות'],['bill','חיוב מוסד']];
 function cfTabs(tb){
@@ -359,7 +362,7 @@ function cfTap(i,id){
 function cfBaseSave(oid){var o=findO(oid),v=cfR(val('cf_bs'));if(!o||v<0)return;o.paid=cfR(v+cfLinked(o));cfIncDel(o,{id:-1,amount:-1});cfClose();save();toast('עודכן ✓')}
 function cfDelAsk(pid){if(!confirm('למחוק את התשלום?'))return;cfDrop(pid);cfClose();save();toast('התשלום נמחק')}
 function cfOBtns(o){return '<span class="cfob"><button class="x" onclick="cfClose();cfGoOrder('+o.id+')">פתיחה</button><button class="x" onclick="cfMoveAsk('+o.id+')">לתיק אחר</button></span>'}
-function cfORow(o){var l=cfLeft(o);return '<div class="row cfl"><div><b>'+esc(cfOName(o))+'</b><span class="mut">'+cfD(o.date)+' · '+esc(o.status||'הוזמן')+'</span>'+cfOBtns(o)+'</div><div class="cfam"><span class="amt">'+cfM(owed(o))+'</span><span class="mut">'+(l>0?'נשאר '+cfM(l):'שולם')+'</span></div></div>'}
+function cfORow(o){var l=cfLeft(o);return '<div class="row cfl"><div><b>'+esc(cfOName(o))+'</b><span class="mut">'+cfD(o.date)+' · '+esc(o.status||'הוזמן')+'</span>'+cfOBtns(o)+'</div><div class="cfam"><span class="amt">'+cfM(owed(o))+'</span><span class="mut">'+(l>0?'נשאר '+cfM(l):owed(o)>0?'שולם':'אין מחיר')+'</span></div></div>'}
 function cfGoOrder(id){setTab('orders');osOpen(id)}
 function cfNewOrder(id){var c=cfGet(id);if(!c)return;pvNewOrder();var n=document.getElementById('o_name'),p=document.getElementById('o_phone');if(n)n.value=c.name;if(p)p.value=(c.phones||[])[0]||''}
 
