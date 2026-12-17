@@ -319,13 +319,22 @@ function cfLedger(c,k,q){
   k.fut.forEach(function(o){var b=cfBase(o);if(b)L.push({t:'ord',o:o,n:cfOName(o),s:'הזמנה עתידית',c:0,p:b})});
   k.rows.filter(function(r){return r.k&&r.pid}).concat(q.rows).forEach(function(r){P.push({t:r.pid?'pay':'adv',d:r.d,pid:r.pid,ol:r.ol,tx:r.tx,to:r.to,n:r.pid?'תשלום':'מקדמה',s:[cfD(r.d),r.tx&&r.tx!=='תשלום'?r.tx:''].filter(Boolean).join(' · '),c:0,p:cfR(-r.amt)})});
   return L.concat(P.sort(function(a,b){return a.d<b.d?-1:a.d>b.d?1:0}))}
+/* שיעורים פרטיים שסומנו "שולם" ובנוסף נרשם עליהם תשלום: הכסף נספר פעמיים */
+function cfPL(c){var m=cfCC();return cfScope(c).filter(function(l){return !(cfIsI(l.course)&&m[l.course])&&lc(l)>0})}
+function cfDbl(c,q,tb){var pay=cfR(q.rows.filter(function(r){return r.pid}).reduce(function(a,r){return a-r.amt},0)),L=cfPL(c),M=L.filter(function(l){return st(l)==='paid'}),h='';
+  if(tb<0&&L.length){var p=lc(L.sort(function(a,b){return a.date<b.date?1:-1})[0]),n=p>0?Math.floor(cfR(-tb/p)):0;if(n)h+='<div class="mut" style="margin:-4px 0 10px">מספיק לעוד '+(n===1?'שיעור אחד':n+' שיעורים')+' של '+cfM(p)+'</div>'}
+  if(pay>0&&M.length)h+='<div class="cfwarn"><b>אולי נספר פעמיים</b><div>'+(M.length===1?'שיעור אחד מסומן':M.length+' שיעורים מסומנים')+' "שולם" ('+cfM(M.reduce(function(a,l){return a+lc(l)},0))+'), ובנוסף נרשמו תשלומים של '+cfM(pay)+'. אם התשלומים כוללים את '+(M.length===1?'השיעור הזה':'השיעורים האלה')+':</div><button type="button" class="x" onclick="cfDblFix('+c.id+')">התשלום כולל אותם, לתקן</button></div>';
+  return h}
+function cfDblFix(id){var c=cfGet(id);if(!c)return;var M=cfPL(c).filter(function(l){return st(l)==='paid'});if(!M.length)return;
+  if(!confirm('להוריד את הסימון "שולם" מ-'+M.length+' שיעורים? התשלומים שרשמת יכסו אותם, וההפרש יישאר כתשלום מראש.'))return;
+  M.forEach(function(l){l.status='open'});save();toast('תוקן ✓')}
 function cfView(c){
   var k=cfCalc(c),q=cfQCalc(c),ph=(c.phones||[])[0]||'',w=waNum(ph),L=cfLed=cfLedger(c,k,q),C=0,P=0;
   L.forEach(function(r){C=cfR(C+r.c);P=cfR(P+r.p)});var tb=cfR(C-P);
   var h='<button class="x" style="margin-bottom:12px" onclick="cfOpenC(0)">לכל הלקוחות</button>';
   h+='<div class="card" data-nofold="1"><b class="cfname">'+esc(c.name)+'</b>'+(ph?'<div class="mut"><a href="tel:'+telNum(ph)+'" dir="ltr">'+esc(ph)+'</a></div>':'')+(c.note?'<div class="mut">'+esc(c.note)+'</div>':'')+
    '<div class="cfbig"><span class="mut">'+(tb<0?'שילם מראש, לחיובים הבאים':'נשאר לתשלום')+'</span><b class="'+(tb>0?'bad':'ok')+'">'+cfM(Math.abs(tb))+'</b></div>'+
-   '<button class="add" onclick="cfPay('+c.id+')">הזנת תשלום</button>'+
+   cfDbl(c,q,tb)+'<button class="add" onclick="cfPay('+c.id+')">הזנת תשלום</button>'+
    '<div class="cfacts">'+(w?'<a class="x" target="_blank" rel="noopener" href="https://wa.me/'+w+'?text='+encodeURIComponent(cfStmt(c))+'">שליחת מצב חשבון</a>':'')+'<button class="x" onclick="cfMore('+c.id+')">פעולות ופרטים</button></div></div>';
   if(k.free>0&&cfTargets(c).some(function(o){return o.date<=today()}))h+='<button class="cfnew" onclick="cfApply('+c.id+')"><b>יש '+cfM(k.free)+' על החשבון</b><span>זקיפה להזמנות</span></button>';
   h+='<div class="card" data-nofold="1"><b>כרטיס חשבון</b>'+(L.length?'<table class="cfT"><thead><tr><th>פירוט</th><th>לתשלום</th><th>שולם</th></tr></thead><tbody>'+
@@ -630,7 +639,7 @@ function cfSiteKnown(o){
   '.cfrow,.cfpick{display:flex;width:100%;justify-content:space-between;align-items:center;gap:12px;min-height:56px;padding:10px 0;border:0;border-bottom:1px solid var(--line);background:none;color:inherit;font:inherit;text-align:right;cursor:pointer}.cfrow:last-of-type{border-bottom:0}'+
   '.cfn{min-width:0;overflow-wrap:anywhere}.cfn b,.cfn .mut{display:block}'+
   '.cfname{font-size:22px;overflow-wrap:anywhere}.cfbig{margin:12px 0 4px}.cfbig span{display:block}.cfbig b{font-size:34px;line-height:1.15}'+
-  '.cfsum{display:flex;flex-wrap:wrap;gap:4px 16px;font-size:14px;margin-bottom:6px}.cfacts{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}.cfacts a.x{text-decoration:none}'+
+  '.cfwarn{border:1px solid var(--gold);border-radius:14px;padding:10px 12px;margin:0 0 12px;font-size:14px}.cfwarn .x{margin-top:8px}.cfsum{display:flex;flex-wrap:wrap;gap:4px 16px;font-size:14px;margin-bottom:6px}.cfacts{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}.cfacts a.x{text-decoration:none}'+
   '#app .cfl{align-items:flex-start}.cfl>div:first-child{min-width:0;overflow-wrap:anywhere}.cfl .mut{display:block}.cfam{text-align:left;white-space:nowrap}.cfob{display:flex;gap:6px;margin-top:6px}.cfob .x,.cfl .x{font-size:13px;padding:0 12px}'+
   '.cfb,.cfob .x,.cfl .x,.cfnp .x{white-space:nowrap;flex:none}'+
   '.cfnew,.cfhome{display:flex;width:100%;justify-content:space-between;align-items:center;gap:10px;min-height:54px;padding:10px 18px;margin:0 0 14px;border-radius:22px;font:inherit;font-size:15px;cursor:pointer;text-align:right}'+
