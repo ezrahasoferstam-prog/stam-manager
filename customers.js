@@ -100,7 +100,7 @@ function cfLink(o,p,cat){p.oid=o.id;cfPays().unshift(p);o.paid=cfR((o.paid||0)+N
 function cfPayName(c){var o=S.orders.filter(function(x){return cfOf(x)===c}).sort(function(a,b){return a.date<b.date?1:-1})[0];return (o&&o.name)||c.name}
 function cfBase(o){return cfR((o.paid||0)-cfLinked(o))}
 function cfLeft(o){return cfR(owed(o)-(o.paid||0))}
-function cfLocked(){return cfPays().length>0||S.payments.some(function(p){return !!p.cid})}
+function cfLocked(){return cfPays().length>0||S.payments.some(function(p){if(!p.cid)return false;var c=cfGet(p.cid);return p.for!=='l'||!!(p.grp&&!(c&&c.cs))})}
 
 /* אינדקס חד־פעמי לחישוב של הרבה לקוחות יחד */
 function cfIx(){
@@ -201,21 +201,21 @@ document.addEventListener('keydown',function(e){if(e.key==='Escape'&&document.ge
 
 function cfPayO(oid){var o=findO(oid);if(!o)return;var c=cfOf(o);if(!c){cfEnsure();c=cfOf(o)}if(!c){toast('להזמנה הזו אין שם לקוח');return}cfPay(c.id,oid)}
 function cfPay(cid,oid){
-  if(!cfOn()){toast('הרישום החדש מתחיל ב-'+cfD(cfFrom()));return}
-  cfEnsure();
-  var c=cid&&cfGet(cid);
+  var c=cid&&cfGet(cid),g=cfOn();
+  if(!g&&!(c?c.cs:cfAnyCs())){toast('הרישום החדש מתחיל ב-'+cfD(cfFrom()));return}
+  cfEnsure();if(!g)oid='crs';
   if(!c){
-    var ix=cfIx(),L=cfList().map(function(x){return {c:x,b:cfTot(x,ix)}}).sort(function(a,b){return (b.b>0)-(a.b>0)||a.c.name.localeCompare(b.c.name,'he')});
+    var ix=cfIx(),L=cfList().filter(function(x){return g||x.cs}).map(function(x){return {c:x,b:g?cfTot(x,ix):cfQCalc(x).bal}}).sort(function(a,b){return (b.b>0)-(a.b>0)||a.c.name.localeCompare(b.c.name,'he')});
     cfBox('<b class="cft">ממי התקבל התשלום?</b>'+(L.length?'<label for="cf_pq">חיפוש לקוח</label><input id="cf_pq" type="search" autocomplete="off" oninput="cfPickQ(this.value)"><div id="cf_pl">'+L.map(function(x){return '<button type="button" class="cfpick" data-n="'+esc(cfHay(x.c))+'" onclick="cfPay('+x.c.id+')"><span>'+esc(x.c.name)+'</span>'+cfBal(x.b)+'</button>'}).join('')+'</div>':'<div class="empty">עוד אין לקוחות. לקוח נפתח לבד עם ההזמנה הראשונה.</div>'));return}
   cfPayCtx={cid:c.id};
-  var T=cfTargets(c),tot=cfTot(c),crs=cfHasC(c);if(crs&&!oid&&!T.length)oid='crs';
+  var T=g?cfTargets(c):[],tot=cfTot(c),crs=cfHasC(c);if(crs&&!oid&&!T.length)oid='crs';
   cfBox('<b class="cft">קיבלתי תשלום · '+esc(c.name)+'</b><div class="mut">'+cfBalT(tot)+'</div>'+
    '<div class="grid" style="margin-top:8px">'+field('cf_a','סכום ₪','number','inputmode="decimal" min="0.01" step="0.01" oninput="cfPrev()"')+
    field('cf_d','תאריך קבלה','date','value="'+today()+'"')+
    '<div class="full"><label for="cf_m">אמצעי תשלום</label><select id="cf_m">'+CF_METHODS.map(function(m){return '<option>'+m+'</option>'}).join('')+'</select></div>'+
-   '<div class="full"><label for="cf_o">עבור</label><select id="cf_o" onchange="cfPrev()">'+(crs?'<option value="crs"'+(oid==='crs'?' selected':'')+'>קורסים · '+cfBalT(cfQCalc(c).bal)+'</option>':'')+'<option value="0"'+(oid?'':' selected')+'>ההזמנות הפתוחות, מהישנה לחדשה</option>'+
+   '<div class="full"><label for="cf_o">עבור</label><select id="cf_o" onchange="cfPrev()">'+(crs?'<option value="crs"'+(oid==='crs'?' selected':'')+'>שיעורים · '+cfBalT(cfQCalc(c).bal)+'</option>':'')+(g?'<option value="0"'+(oid?'':' selected')+'>ההזמנות הפתוחות, מהישנה לחדשה</option>':'')+
    T.map(function(o){return '<option value="'+o.id+'"'+(o.id===oid?' selected':'')+'>'+esc(cfOName(o))+' · '+cfD(o.date)+' · נשאר '+cfM(cfLeft(o))+'</option>'}).join('')+
-   '<option value="free">על החשבון, בלי הזמנה</option></select></div>'+field('cf_n','הערה (לא חובה)','text','','full')+'</div>'+
+   (g?'<option value="free">על החשבון, בלי הזמנה</option>':'')+'</select></div>'+field('cf_n','הערה (לא חובה)','text','','full')+'</div>'+
    '<div id="cf_p" class="cfprev" aria-live="polite"></div><button type="button" class="add" onclick="cfPaySave()">שמירת התשלום</button>');
   var a=document.getElementById('cf_a');if(a)try{a.focus({preventScroll:true})}catch(e){}}
 function cfPickQ(v){var q=osNorm(v);document.querySelectorAll('#cf_pl .cfpick').forEach(function(b){b.style.display=!q||b.dataset.n.indexOf(q)>-1?'':'none'})}
@@ -260,6 +260,8 @@ function cfMerge(id){
   if(man(a)||man(b))a.open=cfR(ka.open+kb.open);
   if(cfHasOC(a)||cfHasOC(b))a.openC=cfR((Number(a.openC)||0)+(Number(b.openC)||0));
   var cc=cfStore().cc;Object.keys(cc).forEach(function(i){if(cc[i].c===b.id)cc[i].c=a.id});
+  if(b.stu)a.stu=(a.stu||[]).concat(b.stu);if(b.xp)a.xp=(a.xp||[]).concat(b.xp);
+  if(b.cs)a.cs=a.cs?(a.cs<b.cs?a.cs:b.cs):b.cs;
   S.orders.forEach(function(o){if(o.cid===b.id)o.cid=a.id});
   cfPays().concat(S.payments).forEach(function(p){if(p.cid===b.id)p.cid=a.id});
   (b.names||[]).forEach(function(n){cfAdopt(a,n,'')});(b.phones||[]).forEach(function(p){cfAdopt(a,'',p)});
@@ -282,7 +284,7 @@ function cfStmt(c){
     k.rows.forEach(function(r){L.push(cfD(r.d)+' · '+(r.k?'תשלום':cfOName(r.o))+': '+cfM(Math.abs(r.amt)))})}
   if(cfHasC(c)){if(two)L.push('','קורסים');
     if(q.open)L.push('יתרה קודמת: '+cfMS(q.open));
-    q.rows.forEach(function(r){L.push(r.k?(r.m?billMonthName(r.m):cfD(r.d))+' · '+(r.m?r.tx:'תשלום')+': '+cfM(Math.abs(r.amt)):billMonthName(r.m)+' · '+r.n+': '+fh(r.h)+' שעות × '+cfM(r.rate)+' = '+cfM(r.amt))})}
+    q.rows.forEach(function(r){L.push(r.k?(r.m?billMonthName(r.m):cfD(r.d))+' · '+(r.m?r.tx:'תשלום')+': '+cfM(Math.abs(r.amt)):billMonthName(r.m)+' · '+r.n+': '+fh(r.h)+' שעות'+(r.rate?' × '+cfM(r.rate):'')+' = '+cfM(r.amt))})}
   var b=cfR(k.bal+q.bal);if(two)L.push('');
   L.push(b>0?'נשאר לתשלום: '+cfM(b):b<0?'יתרת זכות: '+cfM(-b):'החשבון מאוזן. תודה!');
   return L.join('\n')}
@@ -303,7 +305,7 @@ function cfRows(){
    (hid.length?'<button type="button" class="x" style="width:100%;margin-top:10px" onclick="cfShowZero=!cfShowZero;cfSearch(cfQ)">'+(cfShowZero?'להסתיר לקוחות מאוזנים':'עוד '+(hid.length===1?'לקוח מאוזן אחד':hid.length+' לקוחות מאוזנים'))+'</button>':'')}
 function cfStartCard(){
   if(cfOn())return '';
-  return '<div class="card" data-nofold="1"><b>מתחיל ב-'+cfD(cfFrom())+'</b><div class="mut" style="margin:4px 0 8px">עד אז הכול נרשם כרגיל, והתיקים כאן לצפייה בלבד. הזמנות שלא שולמו עד אז ייכנסו כיתרת פתיחה.</div><button class="x" onclick="cfStartAsk()">שינוי תאריך ההתחלה</button></div>'}
+  return '<div class="card" data-nofold="1"><b>מתחיל ב-'+cfD(cfFrom())+'</b><div class="mut" style="margin:4px 0 8px">עד אז הזמנות נרשמות כרגיל. שיעורים שכבר היו אפשר להכניס עכשיו, לכל לקוח בנפרד.</div><button class="x" onclick="cfStartAsk()">שינוי תאריך ההתחלה</button></div>'}
 function cfStartAsk(){
   if(cfLocked()){toast('כבר נרשמו תשלומים בשיטה החדשה, ולכן התאריך קבוע');return}
   cfBox('<b class="cft">תאריך ההתחלה</b><div class="mut">מהתאריך הזה התשלומים נרשמים בתיק הלקוח, ושיעורים בקורסים מחוברים נכנסים לחשבון שלו.</div><div class="grid" style="margin-top:8px">'+field('cf_sd','מתחילים ב-','date','value="'+cfFrom()+'"','full')+'</div><button type="button" class="add" onclick="cfStartSave()">שמירה</button>')}
@@ -316,9 +318,10 @@ function viewCust(){
   var np=S.orders.filter(function(o){return o.status!=='נמסר'&&!(owed(o)>0)});
   var h=cfStartCard()+cfSiteCard();
   h+='<div class="stats"><div class="stat"><span class="mut">נשאר לגבות</span><b class="'+(tot?'bad':'ok')+'">'+cfM(tot)+'</b></div><div class="stat"><span class="mut">לקוחות עם יתרה</span><b>'+n+'</b></div></div>';
-  if(cfOn())h+='<button class="add" style="margin:0 0 14px" onclick="cfPay()">קיבלתי תשלום</button>';
+  if(cfOn()||cfAnyCs())h+='<button class="add" style="margin:0 0 14px" onclick="cfPay()">קיבלתי תשלום</button>';
   if(np.length)h+='<div class="card" data-nofold="1"><b>הזמנות בלי מחיר</b>'+np.map(function(o){return '<div class="row cfnp"><div><b>'+esc(o.name)+'</b><span class="mut">'+esc(cfOName(o))+' · '+cfD(o.date)+'</span></div><button class="x" onclick="editOrder('+o.id+')">הוספת מחיר</button></div>'}).join('')+'</div>';
   var un=cfUnlinked(),first=un.length===S.courses.length;if(un.length&&first)h+=cfUnCard(un,true);
+  h+=cfDebtCard();
   h+='<div class="card" data-nofold="1"><b>לקוחות</b><div style="margin:6px 0"><label for="cf_q">חיפוש לפי שם או טלפון</label><input id="cf_q" type="search" autocomplete="off" value="'+esc(cfQ)+'" oninput="cfSearch(this.value)"></div><div id="cf_list">'+cfRows()+'</div></div>';
   if(un.length&&!first)h+=cfUnCard(un,false);
   return h}
@@ -327,9 +330,9 @@ function cfView(c){
   var h='<button class="x" style="margin-bottom:12px" onclick="cfOpenC(0)">לכל הלקוחות</button>'+cfStartCard();
   h+='<div class="card" data-nofold="1"><b class="cfname">'+esc(c.name)+'</b>'+(ph?'<div class="mut"><a href="tel:'+telNum(ph)+'" dir="ltr">'+esc(ph)+'</a></div>':'')+(c.note?'<div class="mut">'+esc(c.note)+'</div>':'')+
    '<div class="cfbig"><span class="mut">'+(tb<0?'יתרת זכות':'נשאר לתשלום')+'</span><b class="'+(tb>0?'bad':'ok')+'">'+cfM(Math.abs(tb))+'</b></div>'+
-   (hc&&ht?'<div class="cfsum"><span>קורסים <b>'+cfMS(q.bal)+'</b></span><span>הזמנות <b>'+cfMS(k.bal)+'</b></span></div>':'')+
+   (hc&&ht?'<div class="cfsum"><span>שיעורים <b>'+cfMS(q.bal)+'</b></span><span>הזמנות <b>'+cfMS(k.bal)+'</b></span></div>':'')+
    (ht&&!hc?'<div class="cfsum"><span>יתרת פתיחה <b>'+cfMS(k.open)+'</b></span><span>הזמין <b>'+cfM(k.chg)+'</b></span><span>שילם <b>'+cfM(k.paid)+'</b></span></div>':'')+
-   (on?'<button class="add" onclick="cfPay('+c.id+')">קיבלתי תשלום</button>':'')+
+   (on||(c.cs&&hc)?'<button class="add" onclick="cfPay('+c.id+')">קיבלתי תשלום</button>':'')+
    '<div class="cfacts"><button class="x" onclick="cfNewOrder('+c.id+')">הזמנה חדשה</button>'+(w?'<a class="x" target="_blank" rel="noopener" href="https://wa.me/'+w+'?text='+encodeURIComponent(cfStmt(c))+'">מצב חשבון בוואטסאפ</a>':'')+'<button class="x" onclick="cfEdit('+c.id+')">עריכת פרטים</button>'+(!hc&&S.courses.length?'<button class="x" onclick="cfCrs('+c.id+')">חיבור קורסים</button>':'')+'</div></div>';
   if(hc)h+=cfQView(c,q);
   if(k.legacy)h+='<div class="card" data-nofold="1"><b>לבדוק: תשלומים מלפני ההתחלה</b><div class="mut">ביומן התשלומים רשומים '+cfM(k.legacy)+' על השם הזה, בלי קישור להזמנה. הם לא הורדו מיתרת הפתיחה, כי ייתכן שכבר נכללו ב"שולם" של ההזמנה. אם לא נכללו, תקן את יתרת הפתיחה בעריכת הפרטים.</div></div>';
@@ -352,7 +355,7 @@ function cfNewOrder(id){var c=cfGet(id);if(!c)return;pvNewOrder();var n=document
 /* ---- קורסים: כמה קורסים יכולים להיות של לקוח אחד ---- */
 function cfCC(){return cfStore().cc}
 function cfCrsOf(c){var m=cfCC();return Object.keys(m).filter(function(i){return m[i].c===c.id}).map(function(i){var x=course(Number(i));return {id:Number(i),name:x?x.name:(m[i].n||'קורס')+' (נמחק)',live:!!x}})}
-function cfHasC(c){var m=cfCC();return Object.keys(m).some(function(i){return m[i].c===c.id})||cfHasOC(c)||S.payments.some(function(p){return p.for==='l'&&p.cid===c.id})}
+function cfHasC(c){var m=cfCC();return !!(c.stu&&c.stu.length)||Object.keys(m).some(function(i){return m[i].c===c.id})||cfHasOC(c)||S.payments.some(function(p){return p.for==='l'&&p.cid===c.id})}
 function cfHasOC(c){return c.openC!==null&&c.openC!==undefined&&c.openC!==''}
 function cfHasT(k){return !!(k.rows.length||k.old.length||k.fut.length||k.open||k.legacy)}
 function cfCustOf(id){var l=cfCC()[id];return l&&cfGet(l.c)}
@@ -368,10 +371,10 @@ function cfHours(id,from,to){
   var M={};Object.keys(D).forEach(function(d){var m=d.slice(0,7),x=D[d],o=M[m]||(M[m]={h:0,ph:0});o.h+=x.n+x.j;if(x.paid)o.ph+=x.n+x.j});
   return M}
 /* תעריף של חודש שהסתיים נשאר קבוע. שינוי תעריף משנה רק מהחודש הנוכחי והלאה */
-function cfRateM(id,m){var r=cfStore().cr[id];if(r&&r[m]!==undefined)return Number(r[m]);return rateOf({id:id})}
+function cfRateM(id,m){if(cfTry&&cfTry.rate[id]!==undefined)return cfTry.rate[id];var r=cfStore().cr[id];if(r&&r[m]!==undefined)return Number(r[m]);return rateOf({id:id})}
 function cfFreeze(){
-  if(!cfOn())return false;var ch=false,now=today().slice(0,7),cr=cfStore().cr;
-  Object.keys(cfCC()).forEach(function(i){var M=cfHours(Number(i),cfFrom(),today());
+  var ch=false,now=today().slice(0,7),cr=cfStore().cr,cc=cfCC();
+  Object.keys(cc).forEach(function(i){var c=cfGet(cc[i].c);if(!c||!cfCOn(c))return;var M=cfHours(Number(i),cfCFrom(c),today());
     Object.keys(M).forEach(function(m){if(m>=now||(cr[i]&&cr[i][m]!==undefined))return;(cr[i]=cr[i]||{})[m]=rateOf({id:Number(i)});ch=true})});
   return ch}
 function cfSetRate(id,v){
@@ -380,32 +383,132 @@ function cfSetRate(id,v){
   r[m]=Number(v)>=0&&v!==''?Number(v):300;save();toast('התעריף עודכן ל'+billMonthName(m)+' בלבד');return true}
 /* מקדמות ממסך חיוב קורסים נכנסות לתיק רק אם כל הקורסים המחוברים של אותו מוסד שייכים ללקוח הזה */
 function cfInsts(c){var by={};S.courses.forEach(function(x){var k=instOf(x),o=cfCustOf(x.id);if(k&&o)(by[k]=by[k]||{})[o.id]=1});return Object.keys(by).filter(function(k){var o=Object.keys(by[k]);return o.length===1&&Number(o[0])===c.id})}
+/* תאריך התחלה לשיעורים של לקוח אחד (c.cs). בלעדיו: תאריך ההתחלה הכללי */
+var cfTry=null;
+function cfAnyCs(){return cfList().some(function(c){return !!c.cs})}
+function cfCFrom(c){return c.cs||cfFrom()}
+function cfCOn(c){return !!c.cs||cfOn()}
+/* שיעורים פרטיים לפי שם תלמיד (c.stu), כשהקורס עצמו לא שייך ללקוח */
+function cfStuHas(c,n){var k=osNorm(n);return !!k&&(c.stu||[]).some(function(x){return osNorm(x)===k})}
+function cfScope(c){var m=cfCC(),by={};Object.keys(m).forEach(function(i){by[i]=m[i].c});
+  return S.lessons.filter(function(l){var o=by[l.course||0];if(o!==undefined)return o===c.id;return !l.all&&cfStuHas(c,l.name)})}
+function cfLPrice(l){return cfTry&&cfTry.zero&&!Number(l.price)?cfTry.zero*(Number(l.hours)||1)*(l.joint?1.5:1):lc(l)}
+/* תשלומים ומקדמות: אם נכנסו כל השיעורים מהראשון, נכנס גם מה ששולם לפניהם */
+function cfPFrom(c){if(!c.cs)return cfFrom();return cfScope(c).some(function(l){return (l.date||'')<c.cs})?c.cs:''}
+function cfNames(c){var N={};(c.names||[]).concat(c.stu||[]).forEach(function(n){N[osNorm(n)]=1});cfCrsOf(c).forEach(function(x){N[osNorm(x.name)]=1;N[osNorm(x.name+' (כולם)')]=1});delete N[''];return N}
+function cfPMine(c,p,from,N){
+  if(cfTry&&cfTry.pay&&cfTry.pay[p.id]!==undefined)return cfTry.pay[p.id];
+  if(p.cid)return p.cid===c.id;
+  if((c.xp||[]).indexOf(p.id)>-1||(p.date||'')<from)return false;
+  return c.cs?!!N[osNorm(p.name)]:cfResolve(p.name,'')===c}
 function cfQCalc(c){
-  var from=cfFrom(),t0=today(),open=cfR(c.openC),rows=[];
   if(!cfHasC(c))return {open:0,rows:[],bal:0,chg:0,paid:0};
-  if(cfOn())cfCrsOf(c).forEach(function(x){var M=cfHours(x.id,from,t0);Object.keys(M).forEach(function(m){
-    var r=cfRateM(x.id,m);rows.push({d:m+'-99',k:0,m:m,n:x.name,h:M[m].h,rate:r,amt:cfR(M[m].h*r)});
+  var from=cfCFrom(c),pf=cfPFrom(c),t0=today(),open=cfR(c.openC),rows=[],N=cfNames(c);
+  if(cfCOn(c)){cfCrsOf(c).forEach(function(x){var M=cfHours(x.id,from,t0);Object.keys(M).forEach(function(m){
+    var r=cfRateM(x.id,m);rows.push({d:m+'-99',k:0,m:m,n:x.name,id:x.id,h:M[m].h,rate:r,amt:cfR(M[m].h*r)});
     if(M[m].ph)rows.push({d:m+'-99',k:1,m:m,n:x.name,amt:-cfR(M[m].ph*r),tx:'שיעורים שסומנו "שולם" · '+x.name})})});
-  S.payments.forEach(function(p){if(p.for!=='l')return;
-    if(p.cid?p.cid!==c.id:((p.date||'')<from||cfResolve(p.name,'')!==c))return;
-    rows.push({d:p.date,k:1,amt:-cfR(p.amount),tx:[p.method,p.note].filter(Boolean).join(' · '),pid:p.id})});
-  var I=cfInsts(c);(bill().adv||[]).forEach(function(a){if(a.rec&&a.rdate>=from&&a.rdate<=t0&&I.indexOf(a.inst)>=0)rows.push({d:a.rdate,k:1,amt:-cfR(a.amount),tx:['מקדמה',a.method,a.note].filter(Boolean).join(' · ')})});
+    if(c.stu&&c.stu.length){var G={};cfScope(c).forEach(function(l){if(cfCC()[l.course||0]||(l.date||'')<from||l.date>t0)return;
+      var m=l.date.slice(0,7),k=m+'|'+osNorm(l.name),g=G[k]||(G[k]={m:m,n:l.name,h:0,a:0,pa:0,r:null}),a=cfLPrice(l),h=(Number(l.hours)||1)*(l.joint?1.5:1);
+      g.h+=h;g.a+=a;if(st(l)==='paid')g.pa+=a;var p=a/h;g.r=g.r===null||g.r===p?p:0});
+      Object.keys(G).forEach(function(k){var g=G[k];rows.push({d:g.m+'-99',k:0,m:g.m,n:g.n,h:g.h,rate:g.r,amt:cfR(g.a)});
+        if(g.pa)rows.push({d:g.m+'-99',k:1,m:g.m,n:g.n,amt:-cfR(g.pa),tx:'שיעורים שסומנו "שולם" · '+g.n})})}}
+  S.payments.forEach(function(p){if(p.for!=='l'||!cfPMine(c,p,pf,N))return;
+    rows.push({d:p.date,k:1,amt:-cfR(p.amount),tx:[p.method,p.note].filter(Boolean).join(' · '),pid:p.id,ol:!p.grp})});
+  var I=cfInsts(c);(bill().adv||[]).forEach(function(a){if(a.rec&&a.rdate>=pf&&a.rdate<=t0&&I.indexOf(a.inst)>=0)rows.push({d:a.rdate,k:1,amt:-cfR(a.amount),tx:['מקדמה',a.method,a.note].filter(Boolean).join(' · ')})});
   rows.sort(function(a,b){return a.d<b.d?-1:a.d>b.d?1:a.k-b.k});
   var bal=open,paid=0,chg=0;rows.forEach(function(r){bal=cfR(bal+r.amt);r.bal=bal;if(r.k)paid=cfR(paid-r.amt);else chg=cfR(chg+r.amt)});
   return {open:open,rows:rows,bal:bal,chg:chg,paid:paid}}
 function cfTot(c,ix){return cfR(cfCalc(c,ix).bal+cfQCalc(c).bal)}
 function cfOwedAll(){try{cfEnsure()}catch(e){}var ix=cfIx();return cfR(cfList().reduce(function(a,c){return a+Math.max(0,cfTot(c,ix))},0))}
-function cfCount(c,n){var q=cfCrsOf(c).length,A=[];if(n||!q)A.push(n===1?'הזמנה אחת':n+' הזמנות');if(q)A.push(q===1?'קורס אחד':q+' קורסים');return A.join(' · ')}
+function cfCount(c,n){var q=cfCrsOf(c).length,A=[];var s=(c.stu||[]).length;if(n||(!q&&!s))A.push(n===1?'הזמנה אחת':n+' הזמנות');if(q)A.push(q===1?'קורס אחד':q+' קורסים');if(s)A.push('שיעורים פרטיים');return A.join(' · ')}
 function cfQView(c,q){
-  var L=cfCrsOf(c),m=today().slice(0,7),h='<div class="card" data-nofold="1"><b>'+(L.length===1?'קורס אחד':L.length+' קורסים')+'</b>';
+  var L=cfCrsOf(c),m=today().slice(0,7),early=!c.cs&&cfScope(c).some(function(l){return l.date&&l.date<cfFrom()&&l.date<=today()});
+  var h='<div class="card" data-nofold="1"><b>'+(L.length===1?'קורס אחד':L.length?L.length+' קורסים':'שיעורים פרטיים')+'</b>';
   h+=L.map(function(x){var b=cfHours(x.id,m+'-01',today())[m],H=b?b.h:0,r=cfRateM(x.id,m);
     return '<div class="row cfl"><div><b>'+esc(x.name)+'</b><span class="mut">החודש: '+(H?fh(H)+' שעות × '+cfM(r):'עוד אין שיעורים')+'</span></div><div class="cfam"><span class="amt">'+cfM(H*r)+'</span></div></div>'}).join('');
-  h+='<div class="cfacts"><button class="x" onclick="cfCrs('+c.id+')">הוספה או הסרה של קורס</button></div></div>';
-  if(!cfOn())return h+'<div class="card" data-nofold="1"><b>חשבון הקורסים</b><div class="mut">מתחיל ב-'+cfD(cfFrom())+'. שיעורים מהתאריך הזה ייכנסו לחשבון לבד.</div></div>';
-  h+='<div class="card" data-nofold="1"><b>קורסים · תנועות</b><div class="cfsum" style="margin-top:6px"><span>חויב <b>'+cfM(q.chg)+'</b></span><span>שילם <b>'+cfM(q.paid)+'</b></span><span>יתרה <b>'+cfMS(q.bal)+'</b></span></div>';
+  h+=(c.stu||[]).map(function(n){return '<div class="row"><b>'+esc(n)+'</b><span class="mut">לפי שם התלמיד</span></div>'}).join('');
+  if(early)h+='<button class="add" onclick="cfIn('+c.id+')">הכנסת שיעורים שכבר היו</button>';
+  h+='<div class="cfacts">'+(c.cs?'<button class="x" onclick="cfIn('+c.id+')">החשבון מ-'+cfD(c.cs)+' · שינוי</button>':'')+(S.courses.length?'<button class="x" onclick="cfCrs('+c.id+')">הוספה או הסרה של קורס</button>':'')+'</div></div>';
+  if(!cfCOn(c))return h+'<div class="card" data-nofold="1"><b>חשבון השיעורים</b><div class="mut">מתחיל ב-'+cfD(cfFrom())+'. שיעורים מהתאריך הזה ייכנסו לחשבון לבד.</div></div>';
+  h+='<div class="card" data-nofold="1"><b>שיעורים · תנועות</b><div class="cfsum" style="margin-top:6px"><span>חויב <b>'+cfM(q.chg)+'</b></span><span>שילם <b>'+cfM(q.paid)+'</b></span><span>יתרה <b>'+cfMS(q.bal)+'</b></span></div>';
   h+=q.rows.slice().reverse().map(function(r){
-    return '<div class="row cfl"><div><b>'+(r.k?(r.m?'סומן כשולם':'תשלום'):esc(r.n))+'</b><span class="mut">'+(r.m?esc(billMonthName(r.m)):cfD(r.d))+(r.k?(r.m?' · '+esc(r.n):r.tx?' · '+esc(r.tx):''):' · '+fh(r.h)+' שעות × '+cfM(r.rate))+'</span>'+(r.k?(r.pid?xb('cfd'+r.pid,'cfDelPay('+r.pid+')','מחיקה'):''):'<span class="cfob"><button class="x" onclick="cfBill(\''+r.m+'\')">פירוט ותעריף</button></span>')+'</div><div class="cfam"><span class="amt '+(r.k?'ok':'')+'">'+(r.k?'−':'')+cfM(Math.abs(r.amt))+'</span><span class="mut">יתרה '+cfMS(r.bal)+'</span></div></div>'}).join('');
-  return h+'<div class="row cfl"><div><b>יתרת פתיחה</b><span class="mut">'+cfD(cfFrom())+(cfHasOC(c)?' · נקבעה ידנית':' · אם נשאר חוב או זכות מלפני כן, כתוב אותם בעריכת פרטים')+'</span></div><div class="cfam"><span class="amt">'+cfMS(q.open)+'</span></div></div></div>'}
+    return '<div class="row cfl"><div><b>'+(r.k?(r.m?'סומן כשולם':'תשלום'):esc(r.n))+'</b><span class="mut">'+(r.m?esc(billMonthName(r.m)):cfD(r.d))+(r.k?(r.m?' · '+esc(r.n):r.tx?' · '+esc(r.tx):''):' · '+fh(r.h)+' שעות'+(r.rate?' × '+cfM(r.rate):''))+'</span>'+
+     (r.k?(r.pid?(r.ol?'<button class="x" onclick="cfUnp('+c.id+','+r.pid+')">לא שייך לתיק</button>':xb('cfd'+r.pid,'cfDelPay('+r.pid+')','מחיקה')):''):'<span class="cfob"><button class="x" onclick="cfLes('+c.id+',\''+r.m+'\')">השיעורים</button>'+(r.id?'<button class="x" onclick="cfBill(\''+r.m+'\')">תעריף</button>':'')+'</span>')+
+     '</div><div class="cfam"><span class="amt '+(r.k?'ok':'')+'">'+(r.k?'−':'')+cfM(Math.abs(r.amt))+'</span><span class="mut">יתרה '+cfMS(r.bal)+'</span></div></div>'}).join('');
+  return h+'<div class="row cfl"><div><b>יתרת פתיחה</b><span class="mut">'+cfD(cfCFrom(c))+(cfHasOC(c)?' · נקבעה ידנית':' · חוב או זכות מלפני כן כותבים בעריכת פרטים')+'</span></div><div class="cfam"><span class="amt">'+cfMS(q.open)+'</span></div></div></div>'}
+
+/* ---- שיעורים של חודש: תיקון ממה שכבר רשום ---- */
+function cfLesL(c,m){return cfScope(c).filter(function(l){return (l.date||'').slice(0,7)===m&&l.date>=cfCFrom(c)&&l.date<=today()}).sort(function(a,b){return a.date<b.date?-1:a.date>b.date?1:(a.course||0)-(b.course||0)})}
+function cfLes(cid,m){
+  var c=cfGet(cid);if(!c)return;var L=cfLesL(c,m),op=L.filter(function(l){return st(l)!=='paid'});
+  cfBox('<b class="cft">שיעורי '+esc(billMonthName(m))+'</b><div class="mut">'+esc(c.name)+'</div>'+
+   (L.map(function(l){var x=course(l.course),p=st(l)==='paid';return '<div class="row cfl"><div><b>'+plDN(l.date)+'</b><span class="mut">'+esc([x?x.name:'',l.all?'':l.name].filter(Boolean).join(' · '))+' · '+fh(Number(l.hours)||1)+' שעות'+(l.joint?' · משותף':'')+(l.topic?' · '+esc(l.topic):'')+'</span><span class="cfob"><button class="x" onclick="cfClose();editLesson('+l.id+')">עריכה</button><button class="x" onclick="cfLesP('+cid+',\''+m+'\','+l.id+')">'+(p?'ביטול "שולם"':'סימון כשולם')+'</button></span></div><div class="cfam"><span class="amt '+(p?'ok':'bad')+'">'+(p?'שולם ✓':'לא שולם')+'</span></div></div>'}).join('')||'<div class="empty">אין שיעורים</div>')+
+   (op.length>1?'<button type="button" class="add" onclick="cfLesP('+cid+',\''+m+'\',0)">כל החודש שולם</button>':'')+
+   '<div class="mut" style="margin-top:8px">אם רושמים תשלום בתיק, לא צריך לסמן גם כאן.</div>','סגירה')}
+function cfLesP(cid,m,id){
+  var c=cfGet(cid),L=c?cfLesL(c,m):[];if(!L.length)return;
+  if(!id){if(!confirm('לסמן את כל השיעורים של '+billMonthName(m)+' כשולמו?'))return;L.forEach(function(l){l.status='paid'})}
+  else{var l=findL(id);if(!l)return;var v=st(l)==='paid'?'open':'paid',cr=!!cfCC()[l.course||0];
+    /* בקורס החיוב הוא פעם אחת ליום, לכן כל הרישומים של אותו יום משתנים יחד */
+    L.forEach(function(y){if(y===l||(cr&&y.course===l.course&&y.date===l.date))y.status=v})}
+  save();cfLes(cid,m)}
+function cfUnp(cid,pid){var c=cfGet(cid);if(!c)return;S.payments.forEach(function(p){if(p.id===pid&&!p.grp&&p.cid===cid)delete p.cid});c.xp=(c.xp||[]).concat(pid);save();toast('התשלום הוצא מהתיק, ונשאר ביומן')}
+
+/* ---- הכנסת שיעורים שכבר היו, ללקוח אחד ---- */
+var cfInC=null;
+function cfInT(){var x=cfInC;if(!x)return null;var c=x.cid&&cfGet(x.cid);return Object.assign({},c||{id:-1,name:x.n,names:[x.n],open:null},{cs:val('ci_d')||x.d,stu:((c&&c.stu)||[]).concat(x.n?[x.n]:[])})}
+function cfIn(cid,n){
+  cfEnsure();var c=cid&&cfGet(cid);if(!c&&n)c=cfResolve(n,'');
+  cfInC={cid:c?c.id:0,n:n&&!(c&&cfStuHas(c,n))?n:'',d:''};
+  var T=cfInT(),L=cfScope(T).filter(function(l){return l.date&&l.date<=today()});if(!L.length){toast('אין שיעורים שכבר היו');return}
+  var first=L.reduce(function(a,l){return l.date<a?l.date:a},'9999'),d=(c&&c.cs)||first;cfInC.d=d;T.cs=d;
+  var N=cfNames(T),pf=cfPFrom(T),P=S.payments.filter(function(p){return p.for==='l'&&!p.grp&&(!p.cid||p.cid===T.id)&&!cfList().some(function(o){return o.id!==T.id&&o.cs&&cfNames(o)[osNorm(p.name)]&&(o.xp||[]).indexOf(p.id)<0})});
+  var row=function(p,on){return '<label class="cfck"><input type="checkbox" data-ip="'+p.id+'"'+(on?' checked':'')+' onchange="cfInP()"><span><b>'+cfM(p.amount)+' · '+esc(p.name)+'</b><span class="mut">'+cfD(p.date)+(p.note?' · '+esc(p.note):'')+'</span></span></label>'};
+  var A=P.filter(function(p){return cfPMine(T,p,pf,N)}),B=P.filter(function(p){return A.indexOf(p)<0}),C=c?cfCrsOf(c).filter(function(x){return x.live}):[],z=(T.stu||[]).length&&L.some(function(l){return !cfCC()[l.course||0]&&!Number(l.price)});
+  cfBox('<b class="cft">שיעורים שכבר היו · '+esc(T.name)+'</b><div class="mut">השיעור הראשון שרשום: '+cfD(first)+'. אם עד תאריך מסוים הכול כבר שולם, בחר את היום שאחריו.</div>'+
+   '<div class="grid" style="margin-top:8px">'+field('ci_d','לחשב מתאריך','date','value="'+d+'" onchange="cfInP()"','full')+
+   C.map(function(x){return field('ci_r'+x.id,'מחיר לשעה · '+esc(x.name),'number','inputmode="decimal" min="0" data-ir="'+x.id+'" data-o="'+rateOf({id:x.id})+'" value="'+rateOf({id:x.id})+'" oninput="cfInP()"')}).join('')+
+   (z?field('ci_z','מחיר לשעה לשיעורים בלי מחיר','number','inputmode="decimal" min="0" oninput="cfInP()"','full'):'')+'</div>'+
+   (A.length?'<div style="margin-top:12px"><b>תשלומים שכבר התקבלו ממנו</b>'+A.map(function(p){return row(p,true)}).join('')+'</div>':'')+
+   (B.length?'<details style="margin-top:10px"><summary>תשלומים אחרים על שיעורים ('+B.length+')</summary>'+B.map(function(p){return row(p,false)}).join('')+'</details>':'')+
+   '<div id="ci_p" class="cfprev" aria-live="polite"></div><button type="button" class="add" onclick="cfInSave()">הכנסה לתיק</button>');
+  cfInP()}
+function cfInRead(){
+  var R={rate:{},pay:{},zero:0};
+  document.querySelectorAll('#cfbox [data-ir]').forEach(function(e){if(e.value!==''&&Number(e.value)>=0&&Number(e.value)!==Number(e.dataset.o))R.rate[e.dataset.ir]=Number(e.value)});
+  document.querySelectorAll('#cfbox [data-ip]').forEach(function(e){R.pay[e.dataset.ip]=e.checked});
+  var z=document.getElementById('ci_z');if(z&&Number(z.value)>0)R.zero=Number(z.value);return R}
+function cfInP(){
+  var e=document.getElementById('ci_p'),T=cfInT();if(!e||!T)return;
+  if(!incomeDate(T.cs)||T.cs>today()){e.innerHTML='<div>בחר תאריך שכבר עבר</div>';return}
+  var q;cfTry=cfInRead();try{q=cfQCalc(T)}finally{cfTry=null}
+  e.innerHTML='<div>שיעורים <b>'+cfM(q.chg)+'</b></div><div>שולם <b>'+cfM(q.paid)+'</b></div>'+(q.open?'<div>יתרת פתיחה <b>'+cfMS(q.open)+'</b></div>':'')+'<div style="font-size:18px">'+cfBalT(q.bal)+'</div>'}
+function cfInSave(){
+  var x=cfInC,d=val('ci_d');if(!x)return;if(!incomeDate(d)||d>today()){toast('בחר תאריך שכבר עבר');return}
+  var R=cfInRead(),c=x.cid?cfGet(x.cid):cfFindOrMake(x.n,'');if(!c)return;
+  if(x.n&&!cfStuHas(c,x.n))c.stu=(c.stu||[]).concat(x.n);
+  c.cs=d;
+  Object.keys(R.rate).forEach(function(i){bill().rates[i]=R.rate[i];var r=cfStore().cr[i];if(r)Object.keys(r).forEach(function(m){if(m>=d.slice(0,7))delete r[m]})});
+  if(R.zero)cfScope(c).forEach(function(l){if(!cfCC()[l.course||0]&&!Number(l.price)&&l.date>=d&&l.date<=today())l.price=R.zero});
+  c.xp=(c.xp||[]).filter(function(i){return !R.pay[i]});
+  S.payments.forEach(function(p){var v=R.pay[p.id];if(v===undefined)return;if(v)p.cid=c.id;else{if(p.cid===c.id)delete p.cid;if(c.xp.indexOf(p.id)<0)c.xp.push(p.id)}});
+  cfInC=null;cfFreeze();cfClose();save();cfOpenC(c.id);toast('השיעורים נכנסו לתיק של '+c.name+' ✓')}
+/* מי עוד חייב על שיעורים ולא נכנס לתיק */
+function cfDebts(){
+  var t0=today(),cc=cfCC(),N={},O=[],taken={};
+  cfList().forEach(function(c){(c.stu||[]).forEach(function(n){taken[osNorm(n)]=1});
+    if(c.cs)return;var L=cfScope(c).filter(function(l){return l.date&&l.date<=t0&&l.date<cfFrom()&&st(l)!=='paid'});
+    if(L.length)O.push({cid:c.id,n:c.name,k:L.length,a:0})});
+  S.lessons.forEach(function(l){var k=osNorm(l.name);if(!k||l.all||cc[l.course||0]||st(l)==='paid'||!l.date||l.date>t0||taken[k]||(k===osNorm('קבוצה')&&course(l.course)))return;
+    var g=N[k]||(N[k]={n:l.name,k:0,a:0,z:0});g.k++;g.a+=lc(l);if(!lc(l))g.z++});
+  S.payments.forEach(function(p){var g=p.for==='l'&&!p.cid&&N[osNorm(p.name)];if(g)g.a-=Number(p.amount)||0});
+  return O.concat(Object.keys(N).map(function(k){return N[k]}).filter(function(g){return cfR(g.a)>0||g.z}).sort(function(a,b){return b.a-a.a}))}
+function cfDebtCard(){
+  var D=cfDebts();if(!D.length)return '';cfDebtL=D;
+  var b=D.map(function(g,i){return '<button type="button" class="cfpick" onclick="cfDebtGo('+i+')"><span class="cfn"><b>'+esc(g.n)+'</b><span class="mut">'+(g.k===1?'שיעור אחד לא שולם':g.k+' שיעורים לא שולמו')+(g.a>0?' · '+cfM(g.a):'')+'</span></span><span class="amt">הכנסה</span></button>'});
+  return '<div class="card" data-nofold="1"><b>חייבים על שיעורים ועוד לא בחשבון</b><div class="mut" style="margin:4px 0 6px">בוחרים מי ייכנס. מי שלא בוחרים נשאר כמו שהוא.</div>'+b.slice(0,5).join('')+(b.length>5?'<details style="margin-top:8px"><summary>עוד '+(b.length-5)+'</summary>'+b.slice(5).join('')+'</details>':'')+'</div>'}
+var cfDebtL=[];
+function cfDebtGo(i){var g=cfDebtL[i];if(g)g.cid?cfIn(g.cid):cfIn(0,g.n)}
 function cfBill(m){billMonth=m;setTab('bill');window.scrollTo(0,0)}
 /* קורסים שעוד לא חוברו: הצעה לחבר יחד את הקורסים של אותו מוסד */
 function cfUnCard(L,open){
@@ -431,7 +534,8 @@ function cfCrsSave(cid){
     if(!c)return}
   var cc=cfCC();
   B.forEach(function(b){var id=b.dataset.crs,x=course(Number(id));if(b.checked)cc[id]={c:c.id,n:x?x.name:''};else if(cid&&cc[id]&&cc[id].c===c.id)delete cc[id]});
-  cfFreeze();cfClose();save();cfOpenC(c.id);toast('הקורסים נשמרו בתיק של '+c.name+' ✓')}
+  cfFreeze();cfClose();save();cfOpenC(c.id);toast('הקורסים נשמרו בתיק של '+c.name+' ✓');
+  if(!c.cs&&cfScope(c).some(function(l){return l.date&&l.date<cfFrom()&&l.date<=today()&&st(l)!=='paid'}))cfIn(c.id)}
 /* שורה בתוך הקורס, במסך שיעורים */
 function cfCrsLine(id){var c=cfCustOf(id);return '<div class="cfacts" style="margin:0 0 10px">'+(c?'<button class="x" onclick="cfOpenC('+c.id+')">תיק לקוח: '+esc(c.name)+'</button>':'<button class="x" onclick="cfCrs(0)">חיבור ללקוח</button>')+'</div>'}
 
