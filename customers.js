@@ -687,7 +687,7 @@ function lsCourse(c){var cov=lsCov();
   var sc=real?lsSched(c):'',nx=real?lsNext(c):'';
   var h='<button type="button" class="x lsback" onclick="lsGo(0)">→ כל הקורסים</button>';
   h+='<div class="card" data-nofold="1"><b class="lst">'+esc(c.name)+'</b>'+(real?'<div class="mut">'+[lsN(c.students.length),sc].filter(Boolean).join(' · ')+'</div><div class="lsp"><span>'+lsHeld(c)+'</span>'+(nx?'<span>הבא: '+esc(nx)+'</span>':'')+'</div>':'')+
-    '<button type="button" class="add" style="margin:12px 0 0" onclick="plLesson('+cid+')">הזנת שיעור</button></div>';
+    '<div class="lstop" style="margin:12px 0 0"><button type="button" class="add" onclick="plLesson('+cid+')">הזנת שיעור</button>'+(real?'<button type="button" class="x" onclick="atOpen('+cid+')">נוכחות</button>':'')+'</div></div>'+(real?atCard(c):'');
   var vis=lsAll?all:all.slice(0,8);
   h+='<div class="card" data-nofold="1"><b>שיעורים'+(all.length?' ('+all.length+')':'')+'</b>'+(vis.length?vis.map(function(l){var s=st(l),t=l.topic||l.wrote||'';
     return '<details class="csfold lsl"><summary><span>'+lsD(l.date)+(l.all||!real||c.students.length<2?'':' · '+esc(l.name))+(l.hours&&Number(l.hours)!==1?' · '+fh(Number(l.hours))+' שעות':'')+(t?'<i class="mut"> · '+esc(String(t).slice(0,40))+'</i>':'')+'</span><span class="lss s-'+(cov[l.id]?'paid':s)+'">'+(s==='paid'?'שולם':cov[l.id]?'שולם מראש':s==='invoiced'?'חשבונית':'פתוח')+'</span></summary>'+lessonRow(l)+'</details>'}).join(''):'<div class="empty">עוד אין שיעורים</div>')+
@@ -700,7 +700,7 @@ function lsCourse(c){var cov=lsCov();
   return h}
 viewLessons=(function(old){return function(){
   if(lsC){var c=lsC===-1?{id:0,name:'שיעורים בלי קורס',students:[]}:course(lsC);if(c)return lsCourse(c);lsC=0}
-  var h='<div class="lstop"><button type="button" class="add" onclick="plLesson(0)">הזנת שיעור</button><button type="button" class="x" onclick="lsNew()">קורס חדש</button></div>';
+  var h='<div class="lstop"><button type="button" class="add" onclick="plLesson(0)">הזנת שיעור</button><button type="button" class="x" onclick="atOpen(0)">נוכחות</button><button type="button" class="x" onclick="lsNew()">קורס חדש</button></div>';
   var I={},io=[],G=[],P=[];
   S.courses.forEach(function(c){var k=instOf(c);if(k){if(!I[k]){I[k]=[];io.push(k)}I[k].push(c)}else if(c.students.length===1)P.push(c);else G.push(c)});
   function card(t,L){return L.length?'<div class="card" data-nofold="1"><b class="lsh">'+esc(t)+'</b>'+L.map(lsRow).join('')+'</div>':''}
@@ -709,8 +709,6 @@ viewLessons=(function(old){return function(){
   var orph=S.lessons.filter(function(l){return inCourse(l,0)}).length;
   if(orph)h+='<div class="card" data-nofold="1"><div class="row lsr" onclick="lsGo(-1)"><div><b>שיעורים בלי קורס</b><span class="mut">'+orph+' רישומים</span></div><span class="lsa">‹</span></div></div>';
   h+='<div class="lsk">כלים</div>'+ntcCard()+stuCard()+masterBlock();
-  var o=old(),i=o.indexOf('<div class="card"><b>רישום שיעור</b>');
-  if(i>=0)h+=o.slice(i).replace('<div class="card"><b>רישום שיעור</b>','<div class="card" data-section-title="רישום שיעור מפורט (תכנית, נושא, משותף)"><b>רישום שיעור</b>');
   return h}})(viewLessons);
 (function(){var s=document.createElement('style');s.textContent=
   '.lstop{display:flex;gap:10px;margin:0 0 14px}.lstop .add{flex:1;margin:0}.lstop .x{margin:0;padding:0 18px}'+
@@ -720,3 +718,23 @@ viewLessons=(function(old){return function(){
   '.lsl>summary{display:flex;justify-content:space-between;gap:8px;align-items:center}.lsl>summary>span:first-child{min-width:0;overflow-wrap:anywhere}.lsl i{font-style:normal}'+
   '.lss{font-size:13px;border-radius:10px;padding:1px 8px;white-space:nowrap;border:1px solid var(--line)}.lss.s-paid{color:var(--ok,#2e7d32)}.lss.s-open{color:var(--gold)}';
   document.head.appendChild(s)})();
+
+/* ---- נוכחות בכיתה ---- */
+function atS(){if(!S.cfg||typeof S.cfg!=='object')S.cfg={};var a=S.cfg.att;if(!a||typeof a!=='object'||Array.isArray(a))a=S.cfg.att={};return a}
+function atOpen(cid,d){
+  if(!S.courses.length){toast('עוד אין קורסים');return}d=d||today();
+  if(!cid){var td=S.courses.filter(function(c){try{return plHas(c,d)}catch(e){return false}})[0];cid=td?td.id:(lsC>0?lsC:S.courses[0].id)}
+  var c=course(cid);if(!c)return;var rec=(atS()[cid]||{})[d],has=Array.isArray(rec);
+  cfBox('<b class="cft">נוכחות</b><div class="grid" style="margin-top:8px"><div class="full"><label for="at_c">קורס</label><select id="at_c" onchange="atOpen(Number(this.value),val(\'at_d\'))">'+S.courses.map(function(x){return '<option value="'+x.id+'"'+(x.id===cid?' selected':'')+'>'+esc(x.name)+'</option>'}).join('')+'</select></div>'+
+    field('at_d','תאריך','date','value="'+d+'" onchange="atOpen('+cid+',this.value)"','full')+'</div>'+
+    (c.students.length?'<div class="mut" style="margin:8px 0 4px">מי נמצא בכיתה</div><div id="at_l">'+c.students.map(function(n,i){var on=has?rec.indexOf(n)>=0:true;return '<label class="cfck"><input type="checkbox" data-n="'+esc(n)+'"'+(on?' checked':'')+'><span>'+esc(n)+'</span></label>'}).join('')+'</div>':'<div class="empty">אין עדיין תלמידים בקורס</div>')+
+    '<div class="grid" style="margin-top:8px">'+field('at_new','תלמיד חדש בכיתה (לא חובה)','text','','full')+'</div>'+
+    '<button type="button" class="add" onclick="atSave('+cid+')">שמירת הנוכחות</button>'+(has?'<button type="button" class="x" style="width:100%;margin-top:10px" onclick="atDel('+cid+',\''+d+'\')">מחיקת הנוכחות של היום הזה</button>':''))}
+function atSave(cid){var c=course(cid),d=val('at_d');if(!c)return;if(!incomeDate(d)){toast('בחר תאריך');return}
+  var L=[].slice.call(document.querySelectorAll('#at_l input:checked')).map(function(x){return x.dataset.n}),nw=val('at_new').trim();
+  if(nw){if(c.students.indexOf(nw)<0)c.students.push(nw);L.push(nw)}
+  var a=atS();(a[cid]=a[cid]||{})[d]=L;cfClose();save();toast('הנוכחות נשמרה ✓ · '+L.length+' בכיתה')}
+function atDel(cid,d){var a=atS();if(a[cid])delete a[cid][d];cfClose();save();toast('נמחק')}
+function atCard(c){var R=atS()[c.id]||{},K=Object.keys(R).sort().reverse();if(!K.length)return '';
+  return '<div class="card" data-nofold="1"><b>נוכחות</b>'+K.slice(0,6).map(function(d){var L=R[d],miss=c.students.filter(function(n){return L.indexOf(n)<0});
+    return '<div class="row lsr" onclick="atOpen('+c.id+',\''+d+'\')"><div><b>'+lsD(d)+' · '+L.length+(c.students.length?' מתוך '+c.students.length:'')+'</b>'+(miss.length?'<span class="mut">חסרו: '+esc(miss.join(', '))+'</span>':'<span class="mut">כולם היו</span>')+'</div><span class="lsa">‹</span></div>'}).join('')+'</div>'}
