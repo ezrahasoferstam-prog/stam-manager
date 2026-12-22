@@ -702,6 +702,7 @@ function lsCourse(c){var cov=lsCov();
 viewLessons=(function(old){return function(){
   if(lsC){var c=lsC===-1?{id:0,name:'שיעורים בלי קורס',students:[]}:course(lsC);if(c)return lsCourse(c);lsC=0}
   var h='<div class="lstop"><button type="button" class="add" onclick="plLesson(0)">הזנת שיעור</button><button type="button" class="x" onclick="atOpen(0)">נוכחות</button><button type="button" class="x" onclick="lsNew()">קורס חדש</button></div>';
+  if(typeof libCard==='function')h+=libCard();
   var I={},io=[],G=[],P=[];
   S.courses.forEach(function(c){var k=instOf(c);if(k){if(!I[k]){I[k]=[];io.push(k)}I[k].push(c)}else if(c.students.length===1)P.push(c);else G.push(c)});
   function card(t,L){return L.length?'<div class="card" data-nofold="1"><b class="lsh">'+esc(t)+'</b>'+L.map(lsRow).join('')+'</div>':''}
