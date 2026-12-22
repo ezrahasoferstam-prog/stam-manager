@@ -76,6 +76,10 @@ button:focus-visible,a:focus-visible{outline:3px solid var(--gold);outline-offse
 .ovd button{min-height:50px;padding:0 20px;border-radius:12px;border:0;background:#c9a04a;color:#1c1a16;font-weight:800;font-size:17px}
 .ovd button.alt{background:#f4ecdc}
 .ovd small{width:100%;text-align:center;color:#d8cbb3;font-size:13px}
+.offc{display:flex;align-items:center;gap:14px;justify-content:space-between;margin:6px 0 18px;padding:14px 16px;border:2px solid var(--gold);border-radius:14px;background:var(--card)}
+.offc div{display:flex;flex-direction:column;gap:2px}.offc b{font-size:17px}.offc span{color:var(--mut);font-size:14px}
+.offc button{flex:none;min-height:48px;padding:0 18px;border-radius:12px;border:0;background:var(--gold);color:#1c1a16;font-weight:800;font-size:16px}
+.offc button:disabled{opacity:.6}
 .lock{max-width:420px;margin:30px auto;display:flex;flex-direction:column;gap:14px;padding:22px;border:2px solid var(--gold);border-radius:16px;background:var(--card)}
 .lock label{display:flex;flex-direction:column;gap:6px;font-weight:700}
 .lock input{font:inherit;font-size:20px;padding:12px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);direction:ltr;text-align:center}
@@ -84,7 +88,7 @@ button:focus-visible,a:focus-visible{outline:3px solid var(--gold);outline-offse
 .foot{color:var(--mut);font-size:13px;padding:10px 0 28px;border-top:1px solid var(--line)}
 </style>
 <div class="ov" id="ov" hidden role="dialog" aria-modal="true" aria-labelledby="ovt"><div class="ovb"><b id="ovt"></b><button id="ovp" type="button">→ הקודם</button><button id="ovn" type="button">הבא ←</button><button id="ovz" type="button">הגדלה</button><button id="ovx" type="button" aria-label="סגירה">✕</button></div><div class="ovc" id="ovc"></div><div class="ovd" id="ovd"><button id="dpdf" type="button">⬇ הורדה כ-PDF</button><button id="dimg" class="alt" type="button">⬇ הורדה כתמונה</button><button id="dvid" type="button">⬇ הורדת הסרטון</button><small id="dmsg" aria-live="polite"></small></div></div>
-<footer class="wrap foot">© 2026 עזרא הסופר – כל הזכויות שמורות. אין להעתיק, להפיץ או למכור ללא אישור בכתב. <button type="button" id="offl">שמירת כל הספרייה בטלפון, לשימוש בלי אינטרנט</button> <span id="offmsg" aria-live="polite"></span> · <button type="button" id="forget">נעילת הספרייה במכשיר הזה</button></footer>
+<footer class="wrap foot">© 2026 עזרא הסופר – כל הזכויות שמורות. אין להעתיק, להפיץ או למכור ללא אישור בכתב. <button type="button" id="forget">נעילת הספרייה במכשיר הזה</button></footer>
 
 <script>
 {
@@ -134,9 +138,9 @@ function route(){if(!KEY){lock();return}const m=location.hash.match(/^#l-(\d+)$/
 function setCrumbs(parts){crumbs.innerHTML=parts.map((p,k)=>k===parts.length-1?'<span class="cur">'+p[0]+'</span>':'<button type="button" data-go="'+p[1]+'">'+p[0]+'</button><span aria-hidden="true">‹</span>').join('')}
 function home(){
   setCrumbs([['שיעורים – כל האותיות','']]);
-  main.innerHTML='<div class="sec"><h2>שיעורים לפי אותיות</h2><span>27 אותיות · בחרו אות</span></div><div class="grid">'+
+  main.innerHTML='<div class="offc"><div><b>שימוש בלי אינטרנט</b><span id="offmsg" aria-live="polite">'+(get('lib-offline')?'✓ הספרייה שמורה בטלפון':'שומרים פעם אחת את כל הספרייה בטלפון (כ-135 מגה, עדיף ב-Wi-Fi)')+'</span></div><button type="button" id="offl">'+(get('lib-offline')?'עדכון השמירה':'⬇ שמירה בטלפון')+'</button></div>'+'<div class="sec"><h2>שיעורים לפי אותיות</h2><span>27 אותיות · בחרו אות</span></div><div class="grid">'+
   L.map((l,i)=>'<button type="button" class="lt" data-l="'+i+'"><b>'+l+'</b><small>'+HE[i]+'</small><em>'+N[i]+' מהלכים</em></button>').join('')+'</div>';
-  document.title='ספריית הקורס – עזרא הסופר';
+  document.title='ספריית הקורס – עזרא הסופר';$('offl').onclick=saveAll;
 }
 function letter(i){
   setCrumbs([['שיעורים','home'],['האות '+L[i],'']]);
@@ -192,10 +196,10 @@ async function saveAll(){
   const work=async()=>{while(list.length){const f=list.shift();try{const r=await fetch(f);if(!r.ok)bad++;else await r.arrayBuffer()}catch(e){bad++}done++;m.textContent='שומר… '+Math.round(done*100/(done+list.length))+'%'}};
   await Promise.all([work(),work(),work(),work()]);
   $('offl').disabled=false;
+  if(!bad)put('lib-offline','1');
   m.textContent=bad?('נשמר חלקית ('+bad+' קבצים חסרים). נסו שוב עם אינטרנט.'):'✓ כל הספרייה שמורה בטלפון. אפשר לפתוח אותה גם בלי אינטרנט.';
   try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}
 }
-$('offl').onclick=saveAll;
 $('forget').onclick=forget;
 (async()=>{const k=get('lib-key-v1');if(k){try{await useKey(k)}catch(e){KEY=null}}route()})();
 }
