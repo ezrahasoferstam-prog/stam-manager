@@ -38,6 +38,8 @@ button:focus-visible,a:focus-visible{outline:3px solid var(--gold);outline-offse
 .lt{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;aspect-ratio:1;border:1px solid var(--line);background:var(--card);border-radius:14px;padding:8px}
 .lt:hover{border-color:var(--gold)}
 .lt b{font-family:"Frank Ruhl Libre",serif;font-size:52px;line-height:1;font-weight:900}
+.lt .gl{display:none;width:100%;height:62%;background:var(--ink);-webkit-mask:center/contain no-repeat;mask:center/contain no-repeat}
+.lt.has .gl{display:block}.lt.has b{display:none}
 .lt small{color:var(--mut);font-size:13px}
 .lt em{font-style:normal;color:var(--gold);font-size:13px;font-weight:700}
 .sec{margin:6px 0 14px;display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
@@ -106,7 +108,7 @@ let lang=get('lib-lang')==='en'?'en':'he';
 const $=id=>document.getElementById(id), main=$('main'), crumbs=$('crumbs');
 const API='https://stam-library.ezrahasofer.workers.dev';
 let KEY=null;const CACHE=new Map();
-const TYPES={jpg:'image/jpeg',mp4:'video/mp4',pdf:'application/pdf'};
+const TYPES={png:'image/png',jpg:'image/jpeg',mp4:'video/mp4',pdf:'application/pdf'};
 async function useKey(b){const raw=Uint8Array.from(atob(b),c=>c.charCodeAt(0));KEY=await crypto.subtle.importKey('raw',raw,'AES-GCM',false,['decrypt'])}
 async function blobOf(path){
   if(CACHE.has(path))return CACHE.get(path);
@@ -116,7 +118,7 @@ async function blobOf(path){
   CACHE.set(path,pr);pr.catch(()=>CACHE.delete(path));return pr}
 const URLS=new Map();
 async function blobURL(path){if(URLS.has(path))return URLS.get(path);const u=URL.createObjectURL(await blobOf(path));URLS.set(path,u);return u}
-function fillThumbs(){document.querySelectorAll('[data-dec]').forEach(el=>{blobURL(el.dataset.dec).then(u=>{el.style.backgroundImage='url('+u+')'}).catch(()=>{})})}
+function fillThumbs(){document.querySelectorAll('[data-gl]').forEach(el=>{blobURL(el.dataset.gl).then(u=>{el.style.webkitMaskImage=el.style.maskImage='url('+u+')';el.parentNode.classList.add('has')}).catch(()=>{})});document.querySelectorAll('[data-dec]').forEach(el=>{blobURL(el.dataset.dec).then(u=>{el.style.backgroundImage='url('+u+')'}).catch(()=>{})})}
 async function call(path,code){const r=await fetch(API+path,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({code})});let j={};try{j=await r.json()}catch(e){}return {ok:r.ok,...j}}
 async function lock(){
   setCrumbs([['ספריית הקורס','']]);
@@ -139,7 +141,7 @@ function setCrumbs(parts){crumbs.innerHTML=parts.map((p,k)=>k===parts.length-1?'
 function home(){
   setCrumbs([['שיעורים – כל האותיות','']]);
   main.innerHTML='<div class="offc"><div><b>שימוש בלי אינטרנט</b><span id="offmsg" aria-live="polite">'+(get('lib-offline')?'✓ הספרייה שמורה בטלפון':'שומרים פעם אחת את כל הספרייה בטלפון (כ-135 מגה, עדיף ב-Wi-Fi)')+'</span></div><button type="button" id="offl">'+(get('lib-offline')?'עדכון השמירה':'⬇ שמירה בטלפון')+'</button></div>'+'<div class="sec"><h2>שיעורים לפי אותיות</h2><span>27 אותיות · בחרו אות</span></div><div class="grid">'+
-  L.map((l,i)=>'<button type="button" class="lt" data-l="'+i+'"><b>'+l+'</b><small>'+HE[i]+'</small><em>'+N[i]+' מהלכים</em></button>').join('')+'</div>';
+  L.map((l,i)=>'<button type="button" class="lt" data-l="'+i+'" aria-label="האות '+l+'"><i class="gl" data-gl="g/'+pad(i)+'.png" aria-hidden="true"></i><b>'+l+'</b><small>'+HE[i]+'</small><em>'+N[i]+' מהלכים</em></button>').join('')+'</div>';
   document.title='ספריית הקורס – עזרא הסופר';$('offl').onclick=saveAll;
 }
 function letter(i){
@@ -190,7 +192,7 @@ addEventListener('hashchange',route);
 addEventListener('claude:export',e=>e.detail.setRows('#main',L.map((l,i)=>({'אות':l,'שם':HE[i],'מהלכים ימניים':N[i],'מהלכים שמאליים':NL[i]}))));
 async function saveAll(){
   const m=$('offmsg');if(!KEY){m.textContent='קודם פותחים את הספרייה עם הקוד.';return}
-  const list=['index.html','logo.png'];
+  const list=['index.html','logo.png'];for(let i=0;i<27;i++)list.push('d/g/'+pad(i)+'.png.bin');
   for(const lg of ['he','en'])for(const h of ['r','l'])for(let i=0;i<27;i++){const n=lg+'-'+h+'-'+pad(i);list.push('d/s/'+n+'.jpg.bin','d/v/'+n+'.mp4.bin','d/p/'+n+'.pdf.bin')}
   let done=0,bad=0;$('offl').disabled=true;
   const work=async()=>{while(list.length){const f=list.shift();try{const r=await fetch(f);if(!r.ok)bad++;else await r.arrayBuffer()}catch(e){bad++}done++;m.textContent='שומר… '+Math.round(done*100/(done+list.length))+'%'}};
