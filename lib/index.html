@@ -107,13 +107,17 @@ const get=k=>{try{return localStorage.getItem(k)}catch(e){return null}}, put=(k,
 let lang=get('lib-lang')==='en'?'en':'he';
 const $=id=>document.getElementById(id), main=$('main'), crumbs=$('crumbs');
 const API='https://stam-library.ezrahasofer.workers.dev';
-let KEY=null;const CACHE=new Map();
+let KEY=null,KEY2=null;const CACHE=new Map();
 const TYPES={png:'image/png',jpg:'image/jpeg',mp4:'video/mp4',pdf:'application/pdf'};
-async function useKey(b){const raw=Uint8Array.from(atob(b),c=>c.charCodeAt(0));KEY=await crypto.subtle.importKey('raw',raw,'AES-GCM',false,['decrypt'])}
+const imp=b=>crypto.subtle.importKey('raw',Uint8Array.from(atob(b),c=>c.charCodeAt(0)),'AES-GCM',false,['decrypt']);
+/* שני מפתחות: k פותח את תמונות האותיות (d/g2), ו-k2 את הדפים והסרטונים (d2) */
+async function useKey(k,k2){const a=await imp(k),b=await imp(k2);KEY=a;KEY2=b;dropOld()}
+/* מוחק מהמכשיר את הדפים והסרטונים עם הלוגו הישן */
+async function dropOld(){try{for(const n of await caches.keys()){if(n.indexOf('stam-lib-')!==0)continue;const c=await caches.open(n);for(const q of await c.keys())if(/\/lib\/(d\/[svp]\/|logo\.png$)/.test(q.url))await c.delete(q)}}catch(e){}}
 async function blobOf(path){
   if(CACHE.has(path))return CACHE.get(path);
-  const pr=(async()=>{const r=await fetch('d/'+path+'.bin');if(!r.ok)throw new Error(r.status);const buf=await r.arrayBuffer();
-    const pt=await crypto.subtle.decrypt({name:'AES-GCM',iv:new Uint8Array(buf,0,12)},KEY,new Uint8Array(buf,12));
+  const pr=(async()=>{const g=path.startsWith('g2/');const r=await fetch((g?'d/':'d2/')+path+'.bin');if(!r.ok)throw new Error(r.status);const buf=await r.arrayBuffer();
+    const pt=await crypto.subtle.decrypt({name:'AES-GCM',iv:new Uint8Array(buf,0,12)},g?KEY:KEY2,new Uint8Array(buf,12));
     return new Blob([pt],{type:TYPES[path.split('.').pop()]||'application/octet-stream'})})();
   CACHE.set(path,pr);pr.catch(()=>CACHE.delete(path));return pr}
 const URLS=new Map();
@@ -125,22 +129,22 @@ async function lock(){
   main.innerHTML='<div class="lock"><h2>הספרייה נעולה</h2><p id="lkmsg">בודק…</p></div>';
   let st;try{st=await call('/status','')}catch(e){$('lkmsg').textContent='אין חיבור לאינטרנט. התחברו ונסו שוב.';return}
   const first=!st.ready;
-  main.innerHTML='<form class="lock" id="lkf"><h2>'+(first?'קביעת קוד כניסה':'כניסה לספרייה')+'</h2><p>'+(first?'בוחרים פעם אחת קוד כניסה לספרייה (לפחות 6 תווים). את הקוד הזה תקישו בכל מכשיר חדש.':'מקישים את קוד הכניסה לספרייה.')+'</p>'+
+  main.innerHTML='<form class="lock" id="lkf"><h2>'+(first?'קביעת קוד כניסה':'כניסה לספרייה')+'</h2><p>'+(first?'בוחרים פעם אחת קוד כניסה לספרייה (לפחות 6 תווים). את הקוד הזה תקישו בכל מכשיר חדש.':(get('lib-key-v1')?'הדפים והסרטונים התעדכנו. מקישים שוב את קוד הכניסה, פעם אחת.':'מקישים את קוד הכניסה לספרייה.'))+'</p>'+
   '<label>קוד כניסה<input id="lk1" type="password" autocomplete="'+(first?'new-password':'current-password')+'" required minlength="6"></label>'+
   (first?'<label>שוב, לאישור<input id="lk2" type="password" autocomplete="new-password" required minlength="6"></label>':'')+
   '<button type="submit">'+(first?'שמירת הקוד ופתיחה':'פתיחה')+'</button><p id="lkmsg" aria-live="polite"></p></form>';
   $('lkf').onsubmit=async e=>{e.preventDefault();const c=$('lk1').value.trim(),m=$('lkmsg');
     if(first&&c!==$('lk2').value.trim()){m.textContent='שני הקודים לא זהים';return}
     m.textContent='בודק…';
-    try{const r=await call(first?'/setup':'/unlock',c);if(!r.ok||!r.key){m.textContent=r.error||'לא הצלחתי. נסו שוב.';return}
-      put('lib-key-v1',r.key);await useKey(r.key);route()}catch(err){m.textContent='אין חיבור לאינטרנט. נסו שוב.'}}
+    try{const r=await call(first?'/setup':'/unlock',c);if(!r.ok||!r.key||!r.key2){m.textContent=r.error||'לא הצלחתי. נסו שוב.';return}
+      await useKey(r.key,r.key2);put('lib-key-v1',r.key);put('lib-key-v2',r.key2);route()}catch(err){m.textContent='אין חיבור לאינטרנט. נסו שוב.'}}
 }
-function forget(){try{localStorage.removeItem('lib-key-v1')}catch(e){}KEY=null;CACHE.clear();URLS.forEach(u=>URL.revokeObjectURL(u));URLS.clear();lock()}
+function forget(){try{localStorage.removeItem('lib-key-v1');localStorage.removeItem('lib-key-v2')}catch(e){}KEY=KEY2=null;CACHE.clear();URLS.forEach(u=>URL.revokeObjectURL(u));URLS.clear();lock()}
 function route(){if(!KEY){lock();return}const m=location.hash.match(/^#l-(\d+)$/);const i=m?Number(m[1])-1:-1;i>=0&&i<27?letter(i):home();fillThumbs()}
 function setCrumbs(parts){crumbs.innerHTML=parts.map((p,k)=>k===parts.length-1?'<span class="cur">'+p[0]+'</span>':'<button type="button" data-go="'+p[1]+'">'+p[0]+'</button><span aria-hidden="true">‹</span>').join('')}
 function home(){
   setCrumbs([['שיעורים – כל האותיות','']]);
-  main.innerHTML='<div class="offc"><div><b>שימוש בלי אינטרנט</b><span id="offmsg" aria-live="polite">'+(get('lib-offline')?'✓ הספרייה שמורה בטלפון':'שומרים פעם אחת את כל הספרייה בטלפון (כ-135 מגה, עדיף ב-Wi-Fi)')+'</span></div><button type="button" id="offl">'+(get('lib-offline')?'עדכון השמירה':'⬇ שמירה בטלפון')+'</button></div>'+'<div class="sec"><h2>שיעורים לפי אותיות</h2><span>27 אותיות · בחרו אות</span></div><div class="grid">'+
+  main.innerHTML='<div class="offc"><div><b>שימוש בלי אינטרנט</b><span id="offmsg" aria-live="polite">'+(get('lib-offline-v2')?'✓ הספרייה שמורה בטלפון':'שומרים פעם אחת את כל הספרייה בטלפון (כ-165 מגה, עדיף ב-Wi-Fi)')+'</span></div><button type="button" id="offl">'+(get('lib-offline-v2')?'עדכון השמירה':'⬇ שמירה בטלפון')+'</button></div>'+'<div class="sec"><h2>שיעורים לפי אותיות</h2><span>27 אותיות · בחרו אות</span></div><div class="grid">'+
   L.map((l,i)=>'<button type="button" class="lt" data-l="'+i+'" aria-label="האות '+l+'"><i class="gl" data-gl="g2/'+pad(i)+'.png" aria-hidden="true"></i><b>'+l+'</b><small>'+HE[i]+'</small><em>'+N[i]+' מהלכים</em></button>').join('')+'</div>';
   document.title='ספריית הקורס – עזרא הסופר';$('offl').onclick=saveAll;
 }
@@ -192,18 +196,18 @@ addEventListener('hashchange',route);
 addEventListener('claude:export',e=>e.detail.setRows('#main',L.map((l,i)=>({'אות':l,'שם':HE[i],'מהלכים ימניים':N[i],'מהלכים שמאליים':NL[i]}))));
 async function saveAll(){
   const m=$('offmsg');if(!KEY){m.textContent='קודם פותחים את הספרייה עם הקוד.';return}
-  const list=['index.html','logo.png'];for(let i=0;i<27;i++)list.push('d/g2/'+pad(i)+'.png.bin');
-  for(const lg of ['he','en'])for(const h of ['r','l'])for(let i=0;i<27;i++){const n=lg+'-'+h+'-'+pad(i);list.push('d/s/'+n+'.jpg.bin','d/v/'+n+'.mp4.bin','d/p/'+n+'.pdf.bin')}
+  const list=['index.html','logo.png?v=5'];for(let i=0;i<27;i++)list.push('d/g2/'+pad(i)+'.png.bin');
+  for(const lg of ['he','en'])for(const h of ['r','l'])for(let i=0;i<27;i++){const n=lg+'-'+h+'-'+pad(i);list.push('d2/s/'+n+'.jpg.bin','d2/v/'+n+'.mp4.bin','d2/p/'+n+'.pdf.bin')}
   let done=0,bad=0;$('offl').disabled=true;
   const work=async()=>{while(list.length){const f=list.shift();try{const r=await fetch(f);if(!r.ok)bad++;else await r.arrayBuffer()}catch(e){bad++}done++;m.textContent='שומר… '+Math.round(done*100/(done+list.length))+'%'}};
   await Promise.all([work(),work(),work(),work()]);
   $('offl').disabled=false;
-  if(!bad)put('lib-offline','1');
+  if(!bad)put('lib-offline-v2','1');
   m.textContent=bad?('נשמר חלקית ('+bad+' קבצים חסרים). נסו שוב עם אינטרנט.'):'✓ כל הספרייה שמורה בטלפון. אפשר לפתוח אותה גם בלי אינטרנט.';
   try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}
 }
 $('forget').onclick=forget;
-(async()=>{const k=get('lib-key-v1');if(k){try{await useKey(k)}catch(e){KEY=null}}route()})();
+(async()=>{const k=get('lib-key-v1'),k2=get('lib-key-v2');if(k&&k2){try{await useKey(k,k2)}catch(e){KEY=KEY2=null}}route()})();
 }
 </script>
 </body>
