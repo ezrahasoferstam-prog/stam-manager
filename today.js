@@ -32,12 +32,12 @@ function tdHtml(){
   if(ms.length>2)h+='<div class="tdm">'+(ms.length===3?'ועוד שיעור אחד שלא נרשם':'ועוד '+(ms.length-2)+' שיעורים שלא נרשמו')+'</div>';
   S.courses.filter(function(c){return tdSched(c,t)&&!plRec(c.id,t)&&!ms.some(function(x){return x.i===0&&x.c===c})}).sort(function(a,b){return ((a.sched||{}).start||'')<((b.sched||{}).start||'')?-1:1}).forEach(function(c){var s=c.sched||{};
     h+=tdRow('שיעור היום: '+esc(c.name),s.start?'בשעה '+esc(s.start)+(s.end?' עד '+esc(s.end):''):'',tdBtn("tdYes("+c.id+",'"+t+"')",'רישום'))});
+  var goal=Math.ceil((Number(S.cfg.wgoal)||1000)/7),w=S.writing.filter(function(x){return x.date===t}).reduce(function(a,x){return a+Number(x.words||0)},0);
+  h+=w>=goal?tdRow('✓ מכסת הכתיבה של היום הושלמה','נכתבו '+w+' תיבות',tdBtn("h3Go('write')",'רישום'),'ok'):tdRow('נותרו לכתוב היום '+(goal-w)+' תיבות','נכתבו '+w+' מתוך '+goal,tdBtn("h3Go('write')",'רישום'));
+  S.orders.filter(function(o){if(o.status==='נמסר'||!o.due||o.due<t)return false;return tdDays(o.due)>=-3}).forEach(function(o){var n=-tdDays(o.due);h+=tdRow(esc(o.name)+(o.item?' · '+esc(o.item):''),n===0?'למסירה היום':n===1?'למסירה מחר':'למסירה בעוד '+n+' ימים',tdBtn('cfGoOrder('+o.id+')','פתיחה'))});
   var late=overdueOrders();
   late.slice(0,max).forEach(function(o){var n=tdDays(o.due);h+=tdRow(esc(o.name)+(o.item?' · '+esc(o.item):''),'<i>באיחור '+(n===1?'של יום':n===2?'של יומיים':'של '+n+' ימים')+'</i>',tdBtn('cfGoOrder('+o.id+')','פתיחה'))});
   if(late.length>max)h+='<button type="button" class="tdm" onclick="h3Go(\'overdue\')">ועוד '+(late.length-max)+' באיחור</button>';
-  S.orders.filter(function(o){if(o.status==='נמסר'||!o.due||o.due<t)return false;return tdDays(o.due)>=-3}).forEach(function(o){var n=-tdDays(o.due);h+=tdRow(esc(o.name)+(o.item?' · '+esc(o.item):''),n===0?'למסירה היום':n===1?'למסירה מחר':'למסירה בעוד '+n+' ימים',tdBtn('cfGoOrder('+o.id+')','פתיחה'))});
-  var goal=Math.ceil((Number(S.cfg.wgoal)||1000)/7),w=S.writing.filter(function(x){return x.date===t}).reduce(function(a,x){return a+Number(x.words||0)},0);
-  h+=w>=goal?tdRow('✓ מכסת הכתיבה של היום הושלמה','נכתבו '+w+' תיבות',tdBtn("h3Go('write')",'רישום'),'ok'):tdRow('נותרו לכתוב היום '+(goal-w)+' תיבות','נכתבו '+w+' מתוך '+goal,tdBtn("h3Go('write')",'רישום'));
   return '<section class="tdc" aria-label="מה לעשות היום"><h3>מה לעשות היום</h3>'+h+'</section>'}
 /* הכסף נמצא רק בהנהלת חשבונות */
 cfHome=function(){return ''};

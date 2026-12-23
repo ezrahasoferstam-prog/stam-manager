@@ -1,20 +1,20 @@
-/* שירות offline של האפליקציה. שחרור: release-20261223-today1
+/* שירות offline של האפליקציה. שחרור: release-20261223-today2
    עקרונות:
    1. גרסה היא חבילה שלמה. כל הקבצים מורדים ומאומתים מול רשימת הגיבובים של השחרור הזה לפני שנכתב אחד מהם למטמון.
       כשל (קובץ חסר או גיבוב שגוי) מבטל את ההתקנה, והגרסה התקינה הקודמת ממשיכה לעבוד, גם בלי אינטרנט.
    2. קבצי אפליקציה מוגשים רק מהמטמון המאומת של השחרור הפעיל. תגובות רשת של קבצי אפליקציה לעולם לא נכנסות למטמון ולא משמשות.
    3. שמות המטמונים נושאים את נתיב ההתקנה ואת השחרור. חיפוש, שמירה וניקוי נוגעים רק במטמונים של אותה התקנה.
    4. אינו שולח נתונים, אינו מסנכרן, ואינו נוגע בנתוני המשתמש או בשום אחסון אחר. */
-var REL='release-20261223-today1';
+var REL='release-20261223-today2';
 var CORE=["./", "./index.html", "./7-stk2-manifest.webmanifest", "./1-practice-feature.js", "./1-2-lesson-mail.js?v=20261223", "./customers.js", "./course-plan.js", "./today.js", "./cloud-backup.js", "./offline-support.js", "./1-stk6-32.png", "./3-stk6-180.png", "./4-stk6-192.png", "./5-stk6-512.png", "./6-stk6-maskable-512.png", "./1-7-hero-megillah.jpg", "./2-stk6-48.png"];
 var DIGESTS={
- "index.html": "c1999427da7e5de6c48944869dc8fc5fc3b44cd27ab9cbdbca35de0fb183c042",
+ "index.html": "8375d7c5a3db10600ebc60e326ae5759eaf49917cc31dcc933e93d257ba5c1b4",
  "7-stk2-manifest.webmanifest": "1d3a62d0908bf39514ff82c4184488a41c7e41b46c76dbdd7b21e3b6e22d2c90",
  "1-practice-feature.js": "3dafe5a3dcfb7602e507f5901c61a1b6fc6858bd93f3271ec28176fdafcb7985",
  "1-2-lesson-mail.js": "86e4bacb80e82682fc446c8e20000ca3e97e3b4ed289d7ef5b36f9594f6db6c3",
  "customers.js": "11688eefd8e21c16cc582ba7b7b02760f4b3c9929a9a368e0125a0933d71f3fc",
  "course-plan.js": "68192378f6dd54f7e3d6c76e1247a7701f848c651231ad5e81ed298c4b23af33",
- "today.js": "f6a139508ef791d1b7cf18854c569428dff4f74580c3c10d8bc1ce40d5d2a8aa",
+ "today.js": "009d35e4f87482747365f7f987e726ee770b0762e1d2d10c0473a86f3fbe6414",
  "cloud-backup.js": "b1e602ed4494490f935ddd2aee1eddfd533559bf985698df2082c05c95b45d66",
  "offline-support.js": "c70178a9c6e3416eb27073a152e6e1be8d4b74f7ee31b086e58851837677717a",
  "1-stk6-32.png": "24a1befea43a6d8e0956df04406462c17e8b2660adf129499beacc87f65743e8",
