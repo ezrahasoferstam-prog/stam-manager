@@ -30,7 +30,7 @@ button:focus-visible,a:focus-visible{outline:3px solid var(--gold);outline-offse
 .crumbs button{background:none;border:0;padding:8px 4px;min-height:44px;color:var(--gold);font-weight:700}
 .crumbs span.cur{color:var(--ink);font-weight:700}
 </style>
-<header class="top"><div class="wrap"><img src="logo.png?v=5" alt="החותמת של עזרא הסופר"><div><h1>ספריית הקורס</h1><p>שיעורי אותיות · סרטונים וסדר מהלכים · עברית ו־English · ימניים ושמאליים</p></div></div></header>
+<header class="top"><div class="wrap"><img src="logo.png?v=6" alt="החותמת של עזרא הסופר"><div><h1>ספריית הקורס</h1><p>שיעורי אותיות · סרטונים וסדר מהלכים · עברית ו־English · ימניים ושמאליים</p></div></div></header>
 <nav class="wrap crumbs" id="crumbs" aria-label="מיקום בתיקיות"></nav>
 
 <style>
@@ -108,15 +108,16 @@ let lang=get('lib-lang')==='en'?'en':'he';
 const $=id=>document.getElementById(id), main=$('main'), crumbs=$('crumbs');
 const API='https://stam-library.ezrahasofer.workers.dev';
 let KEY=null,KEY2=null;const CACHE=new Map();
+const VER=p=>/^[sp]\//.test(p)?'?v=2':''; /* גרסת הדפים: משתנה כשמחליפים אותם, כדי שהמכשיר לא יציג דף ישן */
 const TYPES={png:'image/png',jpg:'image/jpeg',mp4:'video/mp4',pdf:'application/pdf'};
 const imp=b=>crypto.subtle.importKey('raw',Uint8Array.from(atob(b),c=>c.charCodeAt(0)),'AES-GCM',false,['decrypt']);
 /* שני מפתחות: k פותח את תמונות האותיות (d/g2), ו-k2 את הדפים והסרטונים (d2) */
 async function useKey(k,k2){const a=await imp(k),b=await imp(k2);KEY=a;KEY2=b;dropOld()}
 /* מוחק מהמכשיר את הדפים והסרטונים עם הלוגו הישן */
-async function dropOld(){try{for(const n of await caches.keys()){if(n.indexOf('stam-lib-')!==0)continue;const c=await caches.open(n);for(const q of await c.keys())if(/\/lib\/(d\/[svp]\/|logo\.png$)/.test(q.url))await c.delete(q)}}catch(e){}}
+async function dropOld(){try{for(const n of await caches.keys()){if(n.indexOf('stam-lib-')!==0)continue;const c=await caches.open(n);for(const q of await c.keys())if(/\/lib\/(d\/[svp]\/|d2\/[sp]\/[^?]*$|logo\.png(\?v=5)?$)/.test(q.url))await c.delete(q)}}catch(e){}}
 async function blobOf(path){
   if(CACHE.has(path))return CACHE.get(path);
-  const pr=(async()=>{const g=path.startsWith('g2/');const r=await fetch((g?'d/':'d2/')+path+'.bin');if(!r.ok)throw new Error(r.status);const buf=await r.arrayBuffer();
+  const pr=(async()=>{const g=path.startsWith('g2/');const r=await fetch(g?'d/'+path+'.bin':'d2/'+path+'.bin'+VER(path));if(!r.ok)throw new Error(r.status);const buf=await r.arrayBuffer();
     const pt=await crypto.subtle.decrypt({name:'AES-GCM',iv:new Uint8Array(buf,0,12)},g?KEY:KEY2,new Uint8Array(buf,12));
     return new Blob([pt],{type:TYPES[path.split('.').pop()]||'application/octet-stream'})})();
   CACHE.set(path,pr);pr.catch(()=>CACHE.delete(path));return pr}
@@ -144,7 +145,7 @@ function route(){if(!KEY){lock();return}const m=location.hash.match(/^#l-(\d+)$/
 function setCrumbs(parts){crumbs.innerHTML=parts.map((p,k)=>k===parts.length-1?'<span class="cur">'+p[0]+'</span>':'<button type="button" data-go="'+p[1]+'">'+p[0]+'</button><span aria-hidden="true">‹</span>').join('')}
 function home(){
   setCrumbs([['שיעורים – כל האותיות','']]);
-  main.innerHTML='<div class="offc"><div><b>שימוש בלי אינטרנט</b><span id="offmsg" aria-live="polite">'+(get('lib-offline-v2')?'✓ הספרייה שמורה בטלפון':'שומרים פעם אחת את כל הספרייה בטלפון (כ-165 מגה, עדיף ב-Wi-Fi)')+'</span></div><button type="button" id="offl">'+(get('lib-offline-v2')?'עדכון השמירה':'⬇ שמירה בטלפון')+'</button></div>'+'<div class="sec"><h2>שיעורים לפי אותיות</h2><span>27 אותיות · בחרו אות</span></div><div class="grid">'+
+  main.innerHTML='<div class="offc"><div><b>שימוש בלי אינטרנט</b><span id="offmsg" aria-live="polite">'+(get('lib-offline-v3')?'✓ הספרייה שמורה בטלפון':'שומרים פעם אחת את כל הספרייה בטלפון (כ-165 מגה, עדיף ב-Wi-Fi)')+'</span></div><button type="button" id="offl">'+(get('lib-offline-v3')?'עדכון השמירה':'⬇ שמירה בטלפון')+'</button></div>'+'<div class="sec"><h2>שיעורים לפי אותיות</h2><span>27 אותיות · בחרו אות</span></div><div class="grid">'+
   L.map((l,i)=>'<button type="button" class="lt" data-l="'+i+'" aria-label="האות '+l+'"><i class="gl" data-gl="g2/'+pad(i)+'.png" aria-hidden="true"></i><b>'+l+'</b><small>'+HE[i]+'</small><em>'+N[i]+' מהלכים</em></button>').join('')+'</div>';
   document.title='ספריית הקורס – עזרא הסופר';$('offl').onclick=saveAll;
 }
@@ -196,13 +197,13 @@ addEventListener('hashchange',route);
 addEventListener('claude:export',e=>e.detail.setRows('#main',L.map((l,i)=>({'אות':l,'שם':HE[i],'מהלכים ימניים':N[i],'מהלכים שמאליים':NL[i]}))));
 async function saveAll(){
   const m=$('offmsg');if(!KEY){m.textContent='קודם פותחים את הספרייה עם הקוד.';return}
-  const list=['index.html','logo.png?v=5'];for(let i=0;i<27;i++)list.push('d/g2/'+pad(i)+'.png.bin');
-  for(const lg of ['he','en'])for(const h of ['r','l'])for(let i=0;i<27;i++){const n=lg+'-'+h+'-'+pad(i);list.push('d2/s/'+n+'.jpg.bin','d2/v/'+n+'.mp4.bin','d2/p/'+n+'.pdf.bin')}
+  const list=['index.html','logo.png?v=6'];for(let i=0;i<27;i++)list.push('d/g2/'+pad(i)+'.png.bin');
+  for(const lg of ['he','en'])for(const h of ['r','l'])for(let i=0;i<27;i++){const n=lg+'-'+h+'-'+pad(i);list.push('d2/s/'+n+'.jpg.bin?v=2','d2/v/'+n+'.mp4.bin','d2/p/'+n+'.pdf.bin?v=2')}
   let done=0,bad=0;$('offl').disabled=true;
   const work=async()=>{while(list.length){const f=list.shift();try{const r=await fetch(f);if(!r.ok)bad++;else await r.arrayBuffer()}catch(e){bad++}done++;m.textContent='שומר… '+Math.round(done*100/(done+list.length))+'%'}};
   await Promise.all([work(),work(),work(),work()]);
   $('offl').disabled=false;
-  if(!bad)put('lib-offline-v2','1');
+  if(!bad)put('lib-offline-v3','1');
   m.textContent=bad?('נשמר חלקית ('+bad+' קבצים חסרים). נסו שוב עם אינטרנט.'):'✓ כל הספרייה שמורה בטלפון. אפשר לפתוח אותה גם בלי אינטרנט.';
   try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}
 }
