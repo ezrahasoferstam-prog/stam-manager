@@ -1,20 +1,20 @@
-/* שירות offline של האפליקציה. שחרור: release-20261223-today2
+/* שירות offline של האפליקציה. שחרור: release-20261223-today3
    עקרונות:
    1. גרסה היא חבילה שלמה. כל הקבצים מורדים ומאומתים מול רשימת הגיבובים של השחרור הזה לפני שנכתב אחד מהם למטמון.
       כשל (קובץ חסר או גיבוב שגוי) מבטל את ההתקנה, והגרסה התקינה הקודמת ממשיכה לעבוד, גם בלי אינטרנט.
    2. קבצי אפליקציה מוגשים רק מהמטמון המאומת של השחרור הפעיל. תגובות רשת של קבצי אפליקציה לעולם לא נכנסות למטמון ולא משמשות.
    3. שמות המטמונים נושאים את נתיב ההתקנה ואת השחרור. חיפוש, שמירה וניקוי נוגעים רק במטמונים של אותה התקנה.
    4. אינו שולח נתונים, אינו מסנכרן, ואינו נוגע בנתוני המשתמש או בשום אחסון אחר. */
-var REL='release-20261223-today2';
+var REL='release-20261223-today3';
 var CORE=["./", "./index.html", "./7-stk2-manifest.webmanifest", "./1-practice-feature.js", "./1-2-lesson-mail.js?v=20261223", "./customers.js", "./course-plan.js", "./today.js", "./cloud-backup.js", "./offline-support.js", "./1-stk6-32.png", "./3-stk6-180.png", "./4-stk6-192.png", "./5-stk6-512.png", "./6-stk6-maskable-512.png", "./1-7-hero-megillah.jpg", "./2-stk6-48.png"];
 var DIGESTS={
- "index.html": "8375d7c5a3db10600ebc60e326ae5759eaf49917cc31dcc933e93d257ba5c1b4",
+ "index.html": "8efd85fd065da797291561dc59ae27f5b48869ed636e6c672da68d81f4acc790",
  "7-stk2-manifest.webmanifest": "1d3a62d0908bf39514ff82c4184488a41c7e41b46c76dbdd7b21e3b6e22d2c90",
  "1-practice-feature.js": "3dafe5a3dcfb7602e507f5901c61a1b6fc6858bd93f3271ec28176fdafcb7985",
  "1-2-lesson-mail.js": "86e4bacb80e82682fc446c8e20000ca3e97e3b4ed289d7ef5b36f9594f6db6c3",
  "customers.js": "11688eefd8e21c16cc582ba7b7b02760f4b3c9929a9a368e0125a0933d71f3fc",
  "course-plan.js": "68192378f6dd54f7e3d6c76e1247a7701f848c651231ad5e81ed298c4b23af33",
- "today.js": "009d35e4f87482747365f7f987e726ee770b0762e1d2d10c0473a86f3fbe6414",
+ "today.js": "c3de6cc193394655622c4c9c262510dd9ebbde49417a95dd42bcc397eafb53b0",
  "cloud-backup.js": "b1e602ed4494490f935ddd2aee1eddfd533559bf985698df2082c05c95b45d66",
  "offline-support.js": "c70178a9c6e3416eb27073a152e6e1be8d4b74f7ee31b086e58851837677717a",
  "1-stk6-32.png": "24a1befea43a6d8e0956df04406462c17e8b2660adf129499beacc87f65743e8",
@@ -34,7 +34,7 @@ function absOf(u){return new URL(u,self.location.href).href}
 function digestOf(res){return res.clone().arrayBuffer().then(function(b){return crypto.subtle.digest('SHA-256',b)}).then(hex)}
 /* מוריד קובץ מהרשת ומאמת מול רשימת השחרור. לא כותב כלום */
 function fetchVerified(u){
-  return fetch(u,{cache:'reload'}).then(function(r){
+  return fetch(u+(u.indexOf('?')<0?'?':'&')+'r='+REL,{cache:'reload'}).then(function(r){
     if(!r.ok)throw new Error('missing '+u);
     return digestOf(r).then(function(d){var k=keyOf(u);if(!DIGESTS[k]||d!==DIGESTS[k])throw new Error('digest mismatch '+k);return r})});
 }
@@ -43,7 +43,7 @@ self.addEventListener('install',function(e){
     return caches.has(V).then(function(existed){
       if(existed)return caches.open(V).then(function(c){return validate(c,{rel:REL,urls:CORE,files:DIGESTS})}).then(function(ok){if(ok)return;return caches.delete(V).then(build)});
       return build();
-    });
+    }).then(function(){return self.skipWaiting()});
     function build(){
       /* שלב 1: מורידים ומאמתים הכול. עדיין לא נכתב דבר */
       return Promise.all(CORE.map(fetchVerified)).then(function(resps){
@@ -85,7 +85,10 @@ function choose(){
   return chosen;
 }
 self.addEventListener('message',function(e){
-  if(e.data==='SKIP_WAITING'){self.skipWaiting();return}
+  if(e.data==='SKIP_WAITING'){
+    /* דף מגרסה ישנה שלוחץ רענון אחרי שהגרסה כבר הופעלה: טוענים אותו מחדש */
+    if(self.registration.active&&self.serviceWorker&&self.serviceWorker.state==='activated'){if(e.source&&e.source.navigate)e.waitUntil(e.source.navigate(e.source.url).catch(function(){}));return}
+    self.skipWaiting();return}
   /* דוח מוכנות offline: שלם רק אם יש שחרור מאומת במטמון (כל הקבצים קיימים והגיבוב תואם) */
   if(e.data&&e.data.type==='STAM_OFFLINE_STATUS'&&e.ports&&e.ports[0]){
     var port=e.ports[0];

@@ -32,18 +32,20 @@ function tdHtml(){
   if(ms.length>2)h+='<div class="tdm">'+(ms.length===3?'ועוד שיעור אחד שלא נרשם':'ועוד '+(ms.length-2)+' שיעורים שלא נרשמו')+'</div>';
   S.courses.filter(function(c){return tdSched(c,t)&&!plRec(c.id,t)&&!ms.some(function(x){return x.i===0&&x.c===c})}).sort(function(a,b){return ((a.sched||{}).start||'')<((b.sched||{}).start||'')?-1:1}).forEach(function(c){var s=c.sched||{};
     h+=tdRow('שיעור היום: '+esc(c.name),s.start?'בשעה '+esc(s.start)+(s.end?' עד '+esc(s.end):''):'',tdBtn("tdYes("+c.id+",'"+t+"')",'רישום'))});
-  var goal=Math.ceil((Number(S.cfg.wgoal)||1000)/7),w=S.writing.filter(function(x){return x.date===t}).reduce(function(a,x){return a+Number(x.words||0)},0);
-  h+=w>=goal?tdRow('✓ מכסת הכתיבה של היום הושלמה','נכתבו '+w+' תיבות',tdBtn("h3Go('write')",'רישום'),'ok'):tdRow('נותרו לכתוב היום '+(goal-w)+' תיבות','נכתבו '+w+' מתוך '+goal,tdBtn("h3Go('write')",'רישום'));
-  S.orders.filter(function(o){if(o.status==='נמסר'||!o.due||o.due<t)return false;return tdDays(o.due)>=-3}).forEach(function(o){var n=-tdDays(o.due);h+=tdRow(esc(o.name)+(o.item?' · '+esc(o.item):''),n===0?'למסירה היום':n===1?'למסירה מחר':'למסירה בעוד '+n+' ימים',tdBtn('cfGoOrder('+o.id+')','פתיחה'))});
+  /* הזמנות שכבר התחילו, לפי תאריך המסירה */
+  var go=S.orders.filter(function(o){return o.status!=='נמסר'&&o.status!=='הוזמן'&&!(o.due&&o.due<t)}).sort(function(a,b){return (a.due||'9999')<(b.due||'9999')?-1:1});
+  go.slice(0,max).forEach(function(o){var n=o.due?-tdDays(o.due):null;h+=tdRow(esc(o.name)+(o.item?' · '+esc(o.item):''),esc(o.status)+(n===null?'':' · '+(n===0?'למסירה היום':n===1?'למסירה מחר':'למסירה בעוד '+n+' ימים')),tdBtn('cfGoOrder('+o.id+')','פתיחה'))});
+  if(go.length>max)h+='<button type="button" class="tdm" onclick="h3Go(\'orders\')">ועוד '+(go.length-max)+' בעבודה</button>';
   var late=overdueOrders();
   late.slice(0,max).forEach(function(o){var n=tdDays(o.due);h+=tdRow(esc(o.name)+(o.item?' · '+esc(o.item):''),'<i>באיחור '+(n===1?'של יום':n===2?'של יומיים':'של '+n+' ימים')+'</i>',tdBtn('cfGoOrder('+o.id+')','פתיחה'))});
   if(late.length>max)h+='<button type="button" class="tdm" onclick="h3Go(\'overdue\')">ועוד '+(late.length-max)+' באיחור</button>';
-  return '<section class="tdc" aria-label="מה לעשות היום"><h3>מה לעשות היום</h3>'+h+'</section>'}
+  if(!h)return '';
+  return '<section class="tdc" aria-label="שיעורים והזמנות">'+h+'</section>'}
 /* הכסף נמצא רק בהנהלת חשבונות */
 cfHome=function(){return ''};
 (function(){
   var old=window.h3Html;
-  window.h3Html=function(){var h=old(),i=h.indexOf('<div class="hero">'),t='';try{t=tdHtml()}catch(e){}
+  window.h3Html=function(){var h=old(),i=h.indexOf('<div class="wells">'),t='';try{t=tdHtml()}catch(e){}
     return i<0?h:h.slice(0,i)+t+h.slice(i)};
   /* "תשלומים" ו"הכנסות" הם מסך אחד */
   var go=setTab;setTab=function(t){return go(t==='pay'?'cash':t)};})();
@@ -60,15 +62,15 @@ function viewCash(){
   h+='<details class="card tdall"'+(viewCash.o?' open':'')+' ontoggle="viewCash.o=this.open"><summary>כל התשלומים שרשמת ('+all.length+') · מחיקה</summary>'+(all.length?all.map(function(x){return '<div class="row"><div><b>'+esc(x.name)+'</b><span class="mut">'+fdate(x.date)+' · '+(x.for==='l'?'שיעורים':'תפילין')+(x.note?' · '+esc(x.note):'')+'</span></div><div style="text-align:left"><span class="amt ok">'+money(x.amount)+'</span><br>'+delBtn('payments',x.id)+'</div></div>'}).join(''):'<div class="empty">עוד לא נרשמו תשלומים</div>')+'</details>';
   return h+'<button class="x" style="width:100%" onclick="openIncome()">חישוב חודשי ובדיקת כפילויות</button>'}
 (function(){var s=document.createElement('style');s.textContent=
- '#h3 .tdc{position:relative;z-index:2;margin:4px 0 26px !important;padding:16px 16px 6px !important;border-radius:26px;background:var(--d-fbc);border:1px solid var(--d-bd);color:var(--d-tx);text-align:right}'+
+ '#h3 .tdc{position:relative;z-index:2;margin:4px 0 26px !important;padding:6px 16px !important;border-radius:26px;background:var(--d-fbc);border:1px solid var(--d-bd);color:var(--d-tx);text-align:right}'+
  '#h3 .tdc h3{margin:0 0 4px;font-size:20px;font-weight:700;color:var(--d-tx)}'+
- '#h3 .tdr{display:flex;flex-wrap:wrap;align-items:center;gap:8px 10px;padding:12px 0 !important;border-top:1px solid var(--d-bd)}#h3 .tdc h3+.tdr{border-top:0}'+
+ '#h3 .tdr{display:flex;flex-wrap:wrap;align-items:center;gap:8px 10px;padding:12px 0 !important;border-top:1px solid var(--d-bd)}#h3 .tdc>:first-child{border-top:0}'+
  '#h3 .tdx{flex:1 1 150px;min-width:0}#h3 .tdx b{display:block;font-size:16px;line-height:1.35;font-weight:600}#h3 .tdx span{display:block;font-size:14px;color:var(--d-mu);line-height:1.4}#h3 .tdx i{font-style:normal;font-weight:700;color:#B3402A}html[data-theme="dark"] #h3 .tdx i{color:#F2957C}'+
  '#h3 .tdb{display:flex;gap:8px;align-items:center}#h3 .tdr.ask .tdx,#h3 .tdr.ask .tdb{flex:1 1 100%}'+
  '#h3 .tdb button{min-height:44px;padding:0 16px !important;border-radius:22px;border:1px solid var(--d-bd);background:none;color:var(--d-tx);font:600 15px Rubik,Heebo,Arial,sans-serif;cursor:pointer}#h3 .tdb .p{background:var(--d-fab);color:var(--d-fabtx);border-color:transparent}#h3 .tdb .q{margin-inline-start:auto;border:0;padding:0 !important;width:44px;color:var(--d-mu)}'+
  '#h3 .tdm{display:block;width:100%;padding:10px 0 !important;border:0;border-top:1px solid var(--d-bd);background:none;color:var(--d-mu);font:14px Rubik,Heebo,Arial,sans-serif;text-align:right}'+
  '.tdall summary{min-height:32px;cursor:pointer;font-weight:700}.verl{font-size:12px;text-align:center;margin:24px 16px 0}.verl summary{cursor:pointer;padding:12px}'+
  '.dzset{grid-column:1/-1;min-height:52px;width:100%;border-radius:26px;border:1px solid rgba(255,255,255,.55);background:none;color:#fff;font:700 16px Rubik,Heebo,Arial,sans-serif}';
- document.head.appendChild(s);try{render()}catch(e){}})();
+ s.textContent+='#wc-w{margin:0 0 14px}#h3 .hero-title{font-size:21px}#h3 .hero-title b{font-weight:700}#h3 .hero{margin-bottom:16px !important}';document.head.appendChild(s);try{render()}catch(e){}})();
 /* בודק מחדש כשחוזרים לאפליקציה, כדי ששיעור שהסתיים יופיע */
 document.addEventListener('visibilitychange',function(){if(!document.hidden&&tab==='home')try{render()}catch(e){}});
