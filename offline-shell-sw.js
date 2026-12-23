@@ -1,14 +1,14 @@
-/* שירות offline של האפליקציה. שחרור: release-20261223-plan1
+/* שירות offline של האפליקציה. שחרור: release-20261223-cal1
    עקרונות:
    1. גרסה היא חבילה שלמה. כל הקבצים מורדים ומאומתים מול רשימת הגיבובים של השחרור הזה לפני שנכתב אחד מהם למטמון.
       כשל (קובץ חסר או גיבוב שגוי) מבטל את ההתקנה, והגרסה התקינה הקודמת ממשיכה לעבוד, גם בלי אינטרנט.
    2. קבצי אפליקציה מוגשים רק מהמטמון המאומת של השחרור הפעיל. תגובות רשת של קבצי אפליקציה לעולם לא נכנסות למטמון ולא משמשות.
    3. שמות המטמונים נושאים את נתיב ההתקנה ואת השחרור. חיפוש, שמירה וניקוי נוגעים רק במטמונים של אותה התקנה.
    4. אינו שולח נתונים, אינו מסנכרן, ואינו נוגע בנתוני המשתמש או בשום אחסון אחר. */
-var REL='release-20261223-plan1';
+var REL='release-20261223-cal1';
 var CORE=["./", "./index.html", "./7-stk2-manifest.webmanifest", "./1-practice-feature.js", "./1-2-lesson-mail.js?v=20261223", "./customers.js", "./course-plan.js", "./offline-support.js", "./1-stk6-32.png", "./3-stk6-180.png", "./4-stk6-192.png", "./5-stk6-512.png", "./6-stk6-maskable-512.png", "./1-7-hero-megillah.jpg", "./2-stk6-48.png"];
 var DIGESTS={
- "index.html": "c5210476448dbfd186574e81cb20a6d22718290b802166a58320a0d2e10958db",
+ "index.html": "fe2fee87b1b222344155f0ecb3bd363301e0d638c5454c298bf1577492ab79ee",
  "7-stk2-manifest.webmanifest": "1d3a62d0908bf39514ff82c4184488a41c7e41b46c76dbdd7b21e3b6e22d2c90",
  "1-practice-feature.js": "3dafe5a3dcfb7602e507f5901c61a1b6fc6858bd93f3271ec28176fdafcb7985",
  "1-2-lesson-mail.js": "86e4bacb80e82682fc446c8e20000ca3e97e3b4ed289d7ef5b36f9594f6db6c3",
