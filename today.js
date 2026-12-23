@@ -32,21 +32,17 @@ function tdHtml(){
   if(ms.length>2)h+='<div class="tdm">'+(ms.length===3?'ועוד שיעור אחד שלא נרשם':'ועוד '+(ms.length-2)+' שיעורים שלא נרשמו')+'</div>';
   S.courses.filter(function(c){return tdSched(c,t)&&!plRec(c.id,t)&&!ms.some(function(x){return x.i===0&&x.c===c})}).sort(function(a,b){return ((a.sched||{}).start||'')<((b.sched||{}).start||'')?-1:1}).forEach(function(c){var s=c.sched||{};
     h+=tdRow('שיעור היום: '+esc(c.name),s.start?'בשעה '+esc(s.start)+(s.end?' עד '+esc(s.end):''):'',tdBtn("tdYes("+c.id+",'"+t+"')",'רישום'))});
-  /* הזמנות שכבר התחילו, לפי תאריך המסירה */
-  var go=S.orders.filter(function(o){return o.status!=='נמסר'&&o.status!=='הוזמן'&&!(o.due&&o.due<t)}).sort(function(a,b){return (a.due||'9999')<(b.due||'9999')?-1:1});
-  go.slice(0,max).forEach(function(o){var n=o.due?-tdDays(o.due):null;h+=tdRow(esc(o.name)+(o.item?' · '+esc(o.item):''),esc(o.status)+(n===null?'':' · '+(n===0?'למסירה היום':n===1?'למסירה מחר':'למסירה בעוד '+n+' ימים')),tdBtn('cfGoOrder('+o.id+')','פתיחה'))});
-  if(go.length>max)h+='<button type="button" class="tdm" onclick="h3Go(\'orders\')">ועוד '+(go.length-max)+' בעבודה</button>';
-  var late=overdueOrders();
-  late.slice(0,max).forEach(function(o){var n=tdDays(o.due);h+=tdRow(esc(o.name)+(o.item?' · '+esc(o.item):''),'<i>באיחור '+(n===1?'של יום':n===2?'של יומיים':'של '+n+' ימים')+'</i>',tdBtn('cfGoOrder('+o.id+')','פתיחה'))});
-  if(late.length>max)h+='<button type="button" class="tdm" onclick="h3Go(\'overdue\')">ועוד '+(late.length-max)+' באיחור</button>';
   if(!h)return '';
-  return '<section class="tdc" aria-label="שיעורים והזמנות">'+h+'</section>'}
+  return '<section class="tdc" aria-label="שיעורים לרישום">'+h+'</section>'}
 /* הכסף נמצא רק בהנהלת חשבונות */
 cfHome=function(){return ''};
 (function(){
-  var old=window.h3Html;
-  window.h3Html=function(){var h=old(),i=h.indexOf('<div class="wells">'),t='';try{t=tdHtml()}catch(e){}
-    return i<0?h:h.slice(0,i)+t+h.slice(i)};
+  /* מסך הבית נקי: הריבוע הגדול וארבעת הקטנים. הלו״ז והשיעורים לרישום נמצאים במסך השיעורים */
+  var old=window.h3Html,CUT='<div class="today-card h3d">';
+  window.h3Html=function(){var h=old(),i=h.indexOf(CUT);return i<0?h:h.slice(0,i)+'</div></div>'};
+  viewLessons=(function(v){return function(){var h=v(),i=h.indexOf('<div class="card libcard"');if(i<0||lsC)return h;
+    var f=old(),k=f.indexOf(CUT),x='';try{x=tdHtml()}catch(e){}
+    return h.slice(0,i)+'<div id="h3" class="h3les">'+x+(k<0?'':f.slice(k,-12))+'</div>'+h.slice(i)}})(viewLessons);
   /* "תשלומים" ו"הכנסות" הם מסך אחד */
   var go=setTab;setTab=function(t){return go(t==='pay'?'cash':t)};})();
 function viewCash(){
@@ -71,6 +67,6 @@ function viewCash(){
  '#h3 .tdm{display:block;width:100%;padding:10px 0 !important;border:0;border-top:1px solid var(--d-bd);background:none;color:var(--d-mu);font:14px Rubik,Heebo,Arial,sans-serif;text-align:right}'+
  '.tdall summary{min-height:32px;cursor:pointer;font-weight:700}.verl{font-size:12px;text-align:center;margin:24px 16px 0}.verl summary{cursor:pointer;padding:12px}'+
  '.dzset{grid-column:1/-1;min-height:52px;width:100%;border-radius:26px;border:1px solid rgba(255,255,255,.55);background:none;color:#fff;font:700 16px Rubik,Heebo,Arial,sans-serif}';
- s.textContent+='#wc-w{margin:0 0 14px}#h3 .hero-title{font-size:21px}#h3 .hero-title b{font-weight:700}#h3 .hero{margin-bottom:16px !important}';document.head.appendChild(s);try{render()}catch(e){}})();
+ s.textContent+='#dz-home #h3{min-height:calc(100dvh / var(--h3z,1))!important}#h3.h3les{width:100%!important;min-height:0!important;padding:0!important;margin:0 0 14px;background:none!important;overflow:visible!important;zoom:1!important}#h3.h3les .today-card{margin:0 0 14px!important}#h3.h3les .tdc{margin:0 0 14px!important}#h3 .wells{gap:6px!important;margin-top:26px}#h3 .well .val{font-size:12px!important;margin-top:-2px!important;text-align:center}#h3 .hero-sub{font-size:14px!important}#wc-w{margin:0 0 14px}#h3 .hero-title{font-size:21px}#h3 .hero-title b{font-weight:700}#h3 .hero{margin-bottom:16px !important}';document.head.appendChild(s);try{render()}catch(e){}})();
 /* בודק מחדש כשחוזרים לאפליקציה, כדי ששיעור שהסתיים יופיע */
 document.addEventListener('visibilitychange',function(){if(!document.hidden&&tab==='home')try{render()}catch(e){}});
