@@ -78,6 +78,10 @@ button:focus-visible,a:focus-visible{outline:3px solid var(--gold);outline-offse
 .ovd button{min-height:50px;padding:0 20px;border-radius:12px;border:0;background:#c9a04a;color:#1c1a16;font-weight:800;font-size:17px}
 .ovd button.alt{background:#f4ecdc}
 .ovd small{width:100%;text-align:center;color:#d8cbb3;font-size:13px}
+.exg{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:14px;margin:8px 0 26px}
+.exc{border:1px solid var(--line);border-radius:14px;background:var(--card);padding:14px}
+.exc b{font-size:17px}.exc p{margin:4px 0 10px;color:var(--mut);font-size:14px}
+.exb{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .offc{display:flex;align-items:center;gap:14px;justify-content:space-between;margin:6px 0 18px;padding:14px 16px;border:2px solid var(--gold);border-radius:14px;background:var(--card)}
 .offc div{display:flex;flex-direction:column;gap:2px}.offc b{font-size:17px}.offc span{color:var(--mut);font-size:14px}
 .offc button{flex:none;min-height:48px;padding:0 18px;border-radius:12px;border:0;background:var(--gold);color:#1c1a16;font-weight:800;font-size:16px}
@@ -117,7 +121,7 @@ async function useKey(k,k2){const a=await imp(k),b=await imp(k2);KEY=a;KEY2=b;dr
 async function dropOld(){try{for(const n of await caches.keys()){if(n.indexOf('stam-lib-')!==0)continue;const c=await caches.open(n);for(const q of await c.keys())if(/\/lib\/(d\/[svp]\/|d2\/[sp]\/[^?]*$|logo\.png(\?v=5)?$)/.test(q.url))await c.delete(q)}}catch(e){}}
 async function blobOf(path){
   if(CACHE.has(path))return CACHE.get(path);
-  const pr=(async()=>{const g=path.startsWith('g2/');const r=await fetch(g?'d/'+path+'.bin':'d2/'+path+'.bin'+VER(path));if(!r.ok)throw new Error(r.status);const buf=await r.arrayBuffer();
+  const pr=(async()=>{const g=path.startsWith('g2/')||path.startsWith('x/');const r=await fetch(g?'d/'+path+'.bin':'d2/'+path+'.bin'+VER(path));if(!r.ok)throw new Error(r.status);const buf=await r.arrayBuffer();
     const pt=await crypto.subtle.decrypt({name:'AES-GCM',iv:new Uint8Array(buf,0,12)},g?KEY:KEY2,new Uint8Array(buf,12));
     return new Blob([pt],{type:TYPES[path.split('.').pop()]||'application/octet-stream'})})();
   CACHE.set(path,pr);pr.catch(()=>CACHE.delete(path));return pr}
@@ -145,7 +149,7 @@ function route(){if(!KEY){lock();return}const m=location.hash.match(/^#l-(\d+)$/
 function setCrumbs(parts){crumbs.innerHTML=parts.map((p,k)=>k===parts.length-1?'<span class="cur">'+p[0]+'</span>':'<button type="button" data-go="'+p[1]+'">'+p[0]+'</button><span aria-hidden="true">‹</span>').join('')}
 function home(){
   setCrumbs([['שיעורים – כל האותיות','']]);
-  main.innerHTML='<div class="offc"><div><b>שימוש בלי אינטרנט</b><span id="offmsg" aria-live="polite">'+(get('lib-offline-v3')?'✓ הספרייה שמורה בטלפון':'שומרים פעם אחת את כל הספרייה בטלפון (כ-165 מגה, עדיף ב-Wi-Fi)')+'</span></div><button type="button" id="offl">'+(get('lib-offline-v3')?'עדכון השמירה':'⬇ שמירה בטלפון')+'</button></div>'+'<div class="sec"><h2>שיעורים לפי אותיות</h2><span>27 אותיות · בחרו אות</span></div><div class="grid">'+
+  main.innerHTML='<div class="offc"><div><b>שימוש בלי אינטרנט</b><span id="offmsg" aria-live="polite">'+(get('lib-offline-v3')?'✓ הספרייה שמורה בטלפון':'שומרים פעם אחת את כל הספרייה בטלפון (כ-170 מגה, עדיף ב-Wi-Fi)')+'</span></div><button type="button" id="offl">'+(get('lib-offline-v3')?'עדכון השמירה':'⬇ שמירה בטלפון')+'</button></div>'+exHTML()+'<div class="sec"><h2>שיעורים לפי אותיות</h2><span>27 אותיות · בחרו אות</span></div><div class="grid">'+
   L.map((l,i)=>'<button type="button" class="lt" data-l="'+i+'" aria-label="האות '+l+'"><i class="gl" data-gl="g2/'+pad(i)+'.png" aria-hidden="true"></i><b>'+l+'</b><small>'+HE[i]+'</small><em>'+N[i]+' מהלכים</em></button>').join('')+'</div>';
   document.title='ספריית הקורס – עזרא הסופר';$('offl').onclick=saveAll;
 }
@@ -159,7 +163,16 @@ function letter(i){
   document.title='האות '+L[i]+' – ספריית הקורס';
 }
 let cur=null;
-function open(t,h,i){
+const EX=[{n:1,t:'תרגיל 1 · מימין לשמאל',d:'קו התחלה בחוד 1, ואז משיכה במלוא הקולמוס. פס אחרי פס, מימין לשמאל.',f:'מימין לשמאל'},{n:2,t:'תרגיל 2 · למעלה ולמטה',d:'פס למעלה, פס למטה, ועוברים לזוג הבא משמאל.',f:'למעלה ולמטה'}];
+function exHTML(){return '<div class="sec"><h2>שיעור 1 · היכרות עם הקולמוס</h2><span>תרגילי פתיחה, לפני האותיות</span></div><div class="exg">'+EX.map(x=>'<div class="exc"><b>'+x.t+'</b><p>'+x.d+'</p><div class="exb"><button type="button" class="it" data-x="'+x.n+'" data-k="v"><div class="th" data-dec="x/t'+x.n+'.jpg" style="filter:brightness(.55)"><i>▶ סרטון</i></div></button><button type="button" class="it" data-x="'+x.n+'" data-k="s"><div class="th s" data-dec="x/t'+x.n+'.jpg"><i>דף תרגול</i></div></button></div></div>').join('')+'</div>'}
+function openX(n,k){
+  const x=EX[n-1];cur={x:n,t:k};
+  $('ovt').textContent='שיעור 1 · '+x.t+' · '+(k==='v'?'סרטון':'דף תרגול');
+  $('ovc').innerHTML='<p style="color:#d8cbb3;margin-top:40px">טוען…</p>';
+  const my=cur;blobURL(k==='v'?'x/v'+n+'.mp4':'x/t'+n+'.jpg').then(u=>{if(cur!==my)return;$('ovc').innerHTML=k==='v'?'<video controls autoplay playsinline src="'+u+'"></video>':'<img alt="דף תרגול – '+x.t+'" src="'+u+'">'}).catch(()=>{if(cur===my)$('ovc').innerHTML='<p style="color:#f0b4a8;margin-top:40px">לא הצלחתי לטעון. בדקו חיבור לאינטרנט.</p>'});
+  $('ovz').hidden=k!=='s';$('dpdf').hidden=$('dimg').hidden=k!=='s';$('dvid').hidden=k!=='v';$('dmsg').textContent='';$('ovz').textContent='הגדלה';$('ovn').hidden=$('ovp').hidden=true;$('ov').hidden=false;$('ovx').focus();
+}
+function open(t,h,i){$('ovn').hidden=$('ovp').hidden=false;
   cur={t,h,i}; const en=lang==='en';
   $('ovt').textContent='האות '+L[i]+' · '+(en?TYPEEN[t]:TYPE[t])+' · '+(en?HANDEN[h]:HAND[h])+' · '+LANG[lang];
   $('ovc').innerHTML='<p style="color:#d8cbb3;margin-top:40px">טוען…</p>';
@@ -167,21 +180,22 @@ function open(t,h,i){
   $('ovz').hidden=t!=='s'; $('dpdf').hidden=$('dimg').hidden=t!=='s'; $('dvid').hidden=t!=='v'; $('dmsg').textContent=''; $('ovz').textContent='הגדלה'; $('ov').hidden=false; $('ovx').focus();
 }
 function close(){$('ov').hidden=true;$('ovc').innerHTML='';cur=null}
-function step(d){if(!cur)return;const i=(cur.i+d+27)%27;open(cur.t,cur.h,i);location.hash='#l-'+pad(i)}
+function step(d){if(!cur||cur.x)return;const i=(cur.i+d+27)%27;open(cur.t,cur.h,i);location.hash='#l-'+pad(i)}
 document.addEventListener('click',e=>{
   const b=e.target.closest('button');if(!b)return;
   if(b.dataset.go==='home'){history.replaceState(null,'',location.pathname+location.search);home();return}
   if(b.dataset.l){location.hash='#l-'+pad(Number(b.dataset.l));return}
   if(b.dataset.lang){lang=b.dataset.lang;put('lib-lang',lang);route();return}
+  if(b.dataset.x){openX(Number(b.dataset.x),b.dataset.k);return}
   if(b.dataset.t){open(b.dataset.t,b.dataset.h,Number(b.dataset.i));return}
 });
 
 const dname=(t,h,i,ext)=>lang==='en'?(EN[i]+' - '+HANDEN[h]+' - '+TYPEEN[t]+ext):('האות '+L[i]+' - '+HAND[h]+' - '+TYPE[t]+ext);
 let dlP=null;const dl=()=>dlP||(dlP=(window.claude&&claude.use?claude.use('downloads'):Promise.resolve(null)).catch(()=>null));
 async function save(kind){
-  if(!cur)return;const {t,h,i}=cur;const msg=$('dmsg');
-  const url=kind==='pdf'?'p/'+lang+'-'+h+'-'+pad(i)+'.pdf':src(t,lang,h,i);
-  const fn=dname(t,h,i,kind==='pdf'?'.pdf':kind==='img'?'.jpg':'.mp4');
+  if(!cur)return;const {t,h,i}=cur;const msg=$('dmsg');const ext=kind==='pdf'?'.pdf':kind==='img'?'.jpg':'.mp4';
+  const url=cur.x?(kind==='pdf'?'x/p'+cur.x+'.pdf':kind==='img'?'x/t'+cur.x+'.jpg':'x/v'+cur.x+'.mp4'):(kind==='pdf'?'p/'+lang+'-'+h+'-'+pad(i)+'.pdf':src(t,lang,h,i));
+  const fn=cur.x?((kind==='vid'?'הדמיה ':'דף תרגול ')+cur.x+' - '+EX[cur.x-1].f+ext):dname(t,h,i,ext);
   msg.textContent='מכין את הקובץ…';
   try{
     const blob=await blobOf(url);const d=await dl();
@@ -197,7 +211,7 @@ addEventListener('hashchange',route);
 addEventListener('claude:export',e=>e.detail.setRows('#main',L.map((l,i)=>({'אות':l,'שם':HE[i],'מהלכים ימניים':N[i],'מהלכים שמאליים':NL[i]}))));
 async function saveAll(){
   const m=$('offmsg');if(!KEY){m.textContent='קודם פותחים את הספרייה עם הקוד.';return}
-  const list=['index.html','logo.png?v=6'];for(let i=0;i<27;i++)list.push('d/g2/'+pad(i)+'.png.bin');
+  const list=['index.html','logo.png?v=6'];for(let i=0;i<27;i++)list.push('d/g2/'+pad(i)+'.png.bin');for(const n of [1,2])list.push('d/x/v'+n+'.mp4.bin','d/x/t'+n+'.jpg.bin','d/x/p'+n+'.pdf.bin');
   for(const lg of ['he','en'])for(const h of ['r','l'])for(let i=0;i<27;i++){const n=lg+'-'+h+'-'+pad(i);list.push('d2/s/'+n+'.jpg.bin?v=2','d2/v/'+n+'.mp4.bin','d2/p/'+n+'.pdf.bin?v=2')}
   let done=0,bad=0;$('offl').disabled=true;
   const work=async()=>{while(list.length){const f=list.shift();try{const r=await fetch(f);if(!r.ok)bad++;else await r.arrayBuffer()}catch(e){bad++}done++;m.textContent='שומר… '+Math.round(done*100/(done+list.length))+'%'}};
