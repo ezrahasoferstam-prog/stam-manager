@@ -296,7 +296,7 @@ function cfRows(){
   return vis.map(function(x){var n=x.k.old.length+x.k.now.length;return '<button type="button" class="cfrow" onclick="cfOpenC('+x.c.id+')"><span class="cfn"><b>'+esc(x.c.name)+'</b><span class="mut">'+cfCount(x.c,n)+((x.c.phones||[])[0]?' · <span dir="ltr">'+esc(x.c.phones[0])+'</span>':'')+'</span></span>'+cfBal0(x)+'</button>'}).join('')+
    (hid.length?'<button type="button" class="x" style="width:100%;margin-top:10px" onclick="cfShowZero=!cfShowZero;cfSearch(cfQ)">'+(cfShowZero?'להסתיר מי שאין לו חוב':'עוד '+(hid.length===1?'לקוח אחד בלי חוב פתוח':hid.length+' לקוחות בלי חוב פתוח'))+'</button>':'')}
 /* ---- הנהלת חשבונות: לשוניות, רשימת לקוחות וכרטיס חשבון ---- */
-var CF_TABS=[['cust','לקוחות'],['pay','תשלומים'],['cash','הכנסות'],['buys','הוצאות'],['bill','חיוב מוסד']];
+var CF_TABS=[['cust','לקוחות'],['cash','תשלומים'],['buys','הוצאות'],['bill','חיוב מוסד']];
 function cfTabs(tb){
   if(tb==='income'||tb==='sum')tb='cash';if(!CF_TABS.some(function(x){return x[0]===tb}))return '';
   return '<div class="cftabs" role="navigation" aria-label="הנהלת חשבונות">'+CF_TABS.map(function(x){return '<button type="button"'+(x[0]===tb?' aria-current="page"':'')+' onclick="h3Go(\''+x[0]+'\')">'+x[1]+'</button>'}).join('')+'</div>'}

@@ -8,12 +8,13 @@
  panel.style.cssText='margin:8px 0 12px;padding:12px;border:1px solid var(--line);border-radius:8px;font-size:14px;line-height:1.6';
  var main=document.querySelector('main');if(main)main.insertBefore(panel,document.getElementById('app')||null);
  function draw(){
-  var lines=[navigator.onLine?'יש חיבור לרשת':'אין חיבור לרשת'];
-  lines.push(state.ready?'פתיחה ללא אינטרנט מוכנה במכשיר הזה':state.setupError?'פתיחה ללא אינטרנט לא מוכנה. פתח שוב עם אינטרנט':'מכין פתיחה ללא אינטרנט…');
-  lines.push(state.saveError?'השמירה בטלפון נכשלה. אל תסגור לפני יצירת גיבוי':state.saved?'השינוי נשמר בטלפון הזה':'שמור כל שינוי בכפתור השמירה הרגיל');
-  lines.push('גיבוי אוטומטי לענן עדיין לא פעיל. חזרת החיבור אינה אישור לגיבוי');
+  var lines=[];
+  if(state.saveError)lines.push('השמירה בטלפון נכשלה. אל תסגור לפני יצירת גיבוי');
   if(state.storageWarning)lines.push('האחסון במכשיר כמעט מלא. צור גיבוי ופנה מקום');
-  panel.replaceChildren();lines.forEach(function(text,i){var p=document.createElement('div');p.textContent=text;if(i===2&&state.saveError)p.style.color='var(--red, #b00020)';panel.appendChild(p)});
+  if(!navigator.onLine)lines.push('אין אינטרנט. אפשר להמשיך לעבוד, הכול נשמר בטלפון');
+  else if(state.setupError)lines.push('פתיחה ללא אינטרנט לא מוכנה. פתח שוב עם אינטרנט');
+  panel.hidden=!lines.length;
+  panel.replaceChildren();lines.forEach(function(text,i){var p=document.createElement('div');p.textContent=text;if(i===0&&state.saveError)p.style.color='var(--red, #b00020)';panel.appendChild(p)});
  }
  var original=window.save;
  if(typeof original==='function')window.save=function(){try{var value=original.apply(this,arguments);state.saved=true;state.saveError=false;draw();return value}catch(error){state.saveError=true;state.saved=false;draw();throw error}};
