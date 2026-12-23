@@ -121,7 +121,7 @@ async function useKey(k,k2){const a=await imp(k),b=await imp(k2);KEY=a;KEY2=b;dr
 async function dropOld(){try{for(const n of await caches.keys()){if(n.indexOf('stam-lib-')!==0)continue;const c=await caches.open(n);for(const q of await c.keys())if(/\/lib\/(d\/[svp]\/|d2\/[sp]\/[^?]*$|logo\.png(\?v=5)?$)/.test(q.url))await c.delete(q)}}catch(e){}}
 async function blobOf(path){
   if(CACHE.has(path))return CACHE.get(path);
-  const pr=(async()=>{const g=path.startsWith('g2/')||path.startsWith('x/');const r=await fetch(g?'d/'+path+'.bin':'d2/'+path+'.bin'+VER(path));if(!r.ok)throw new Error(r.status);const buf=await r.arrayBuffer();
+  const pr=(async()=>{const g=path.startsWith('g2/')||path.startsWith('x2/');const r=await fetch(g?'d/'+path+'.bin':'d2/'+path+'.bin'+VER(path));if(!r.ok)throw new Error(r.status);const buf=await r.arrayBuffer();
     const pt=await crypto.subtle.decrypt({name:'AES-GCM',iv:new Uint8Array(buf,0,12)},g?KEY:KEY2,new Uint8Array(buf,12));
     return new Blob([pt],{type:TYPES[path.split('.').pop()]||'application/octet-stream'})})();
   CACHE.set(path,pr);pr.catch(()=>CACHE.delete(path));return pr}
@@ -164,12 +164,12 @@ function letter(i){
 }
 let cur=null;
 const EX=[{n:1,t:'תרגיל 1 · מימין לשמאל',d:'קו התחלה בחוד 1, ואז משיכה במלוא הקולמוס. פס אחרי פס, מימין לשמאל.',f:'מימין לשמאל'},{n:2,t:'תרגיל 2 · למעלה ולמטה',d:'פס למעלה, פס למטה, ועוברים לזוג הבא משמאל.',f:'למעלה ולמטה'}];
-function exHTML(){return '<div class="sec"><h2>שיעור 1 · היכרות עם הקולמוס</h2><span>תרגילי פתיחה, לפני האותיות</span></div><div class="exg">'+EX.map(x=>'<div class="exc"><b>'+x.t+'</b><p>'+x.d+'</p><div class="exb"><button type="button" class="it" data-x="'+x.n+'" data-k="v"><div class="th" data-dec="x/t'+x.n+'.jpg" style="filter:brightness(.55)"><i>▶ סרטון</i></div></button><button type="button" class="it" data-x="'+x.n+'" data-k="s"><div class="th s" data-dec="x/t'+x.n+'.jpg"><i>דף תרגול</i></div></button></div></div>').join('')+'</div>'}
+function exHTML(){return '<div class="sec"><h2>שיעור 1 · היכרות עם הקולמוס</h2><span>תרגילי פתיחה, לפני האותיות</span></div><div class="exg">'+EX.map(x=>'<div class="exc"><b>'+x.t+'</b><p>'+x.d+'</p><div class="exb"><button type="button" class="it" data-x="'+x.n+'" data-k="v"><div class="th" data-dec="x2/t'+x.n+'.jpg" style="filter:brightness(.55)"><i>▶ סרטון</i></div></button><button type="button" class="it" data-x="'+x.n+'" data-k="s"><div class="th s" data-dec="x2/t'+x.n+'.jpg"><i>דף תרגול</i></div></button></div></div>').join('')+'</div>'}
 function openX(n,k){
   const x=EX[n-1];cur={x:n,t:k};
   $('ovt').textContent='שיעור 1 · '+x.t+' · '+(k==='v'?'סרטון':'דף תרגול');
   $('ovc').innerHTML='<p style="color:#d8cbb3;margin-top:40px">טוען…</p>';
-  const my=cur;blobURL(k==='v'?'x/v'+n+'.mp4':'x/t'+n+'.jpg').then(u=>{if(cur!==my)return;$('ovc').innerHTML=k==='v'?'<video controls autoplay playsinline src="'+u+'"></video>':'<img alt="דף תרגול – '+x.t+'" src="'+u+'">'}).catch(()=>{if(cur===my)$('ovc').innerHTML='<p style="color:#f0b4a8;margin-top:40px">לא הצלחתי לטעון. בדקו חיבור לאינטרנט.</p>'});
+  const my=cur;blobURL(k==='v'?'x2/v'+n+'.mp4':'x2/t'+n+'.jpg').then(u=>{if(cur!==my)return;$('ovc').innerHTML=k==='v'?'<video controls autoplay playsinline src="'+u+'"></video>':'<img alt="דף תרגול – '+x.t+'" src="'+u+'">'}).catch(()=>{if(cur===my)$('ovc').innerHTML='<p style="color:#f0b4a8;margin-top:40px">לא הצלחתי לטעון. בדקו חיבור לאינטרנט.</p>'});
   $('ovz').hidden=k!=='s';$('dpdf').hidden=$('dimg').hidden=k!=='s';$('dvid').hidden=k!=='v';$('dmsg').textContent='';$('ovz').textContent='הגדלה';$('ovn').hidden=$('ovp').hidden=true;$('ov').hidden=false;$('ovx').focus();
 }
 function open(t,h,i){$('ovn').hidden=$('ovp').hidden=false;
@@ -194,7 +194,7 @@ const dname=(t,h,i,ext)=>lang==='en'?(EN[i]+' - '+HANDEN[h]+' - '+TYPEEN[t]+ext)
 let dlP=null;const dl=()=>dlP||(dlP=(window.claude&&claude.use?claude.use('downloads'):Promise.resolve(null)).catch(()=>null));
 async function save(kind){
   if(!cur)return;const {t,h,i}=cur;const msg=$('dmsg');const ext=kind==='pdf'?'.pdf':kind==='img'?'.jpg':'.mp4';
-  const url=cur.x?(kind==='pdf'?'x/p'+cur.x+'.pdf':kind==='img'?'x/t'+cur.x+'.jpg':'x/v'+cur.x+'.mp4'):(kind==='pdf'?'p/'+lang+'-'+h+'-'+pad(i)+'.pdf':src(t,lang,h,i));
+  const url=cur.x?(kind==='pdf'?'x2/p'+cur.x+'.pdf':kind==='img'?'x2/t'+cur.x+'.jpg':'x2/v'+cur.x+'.mp4'):(kind==='pdf'?'p/'+lang+'-'+h+'-'+pad(i)+'.pdf':src(t,lang,h,i));
   const fn=cur.x?((kind==='vid'?'הדמיה ':'דף תרגול ')+cur.x+' - '+EX[cur.x-1].f+ext):dname(t,h,i,ext);
   msg.textContent='מכין את הקובץ…';
   try{
@@ -211,7 +211,7 @@ addEventListener('hashchange',route);
 addEventListener('claude:export',e=>e.detail.setRows('#main',L.map((l,i)=>({'אות':l,'שם':HE[i],'מהלכים ימניים':N[i],'מהלכים שמאליים':NL[i]}))));
 async function saveAll(){
   const m=$('offmsg');if(!KEY){m.textContent='קודם פותחים את הספרייה עם הקוד.';return}
-  const list=['index.html','logo.png?v=6'];for(let i=0;i<27;i++)list.push('d/g2/'+pad(i)+'.png.bin');for(const n of [1,2])list.push('d/x/v'+n+'.mp4.bin','d/x/t'+n+'.jpg.bin','d/x/p'+n+'.pdf.bin');
+  const list=['index.html','logo.png?v=6'];for(let i=0;i<27;i++)list.push('d/g2/'+pad(i)+'.png.bin');for(const n of [1,2])list.push('d/x2/v'+n+'.mp4.bin','d/x2/t'+n+'.jpg.bin','d/x2/p'+n+'.pdf.bin');
   for(const lg of ['he','en'])for(const h of ['r','l'])for(let i=0;i<27;i++){const n=lg+'-'+h+'-'+pad(i);list.push('d2/s/'+n+'.jpg.bin?v=2','d2/v/'+n+'.mp4.bin','d2/p/'+n+'.pdf.bin?v=2')}
   let done=0,bad=0;$('offl').disabled=true;
   const work=async()=>{while(list.length){const f=list.shift();try{const r=await fetch(f);if(!r.ok)bad++;else await r.arrayBuffer()}catch(e){bad++}done++;m.textContent='שומר… '+Math.round(done*100/(done+list.length))+'%'}};
