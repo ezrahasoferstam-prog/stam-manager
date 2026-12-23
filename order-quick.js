@@ -49,7 +49,7 @@ function qkDraw(){
   q.querySelectorAll('button[data-q]').forEach(function(b){var y=!!on[b.dataset.q];b.classList.toggle('on',y);b.setAttribute('aria-pressed',y)});
   qkE('qk-t').hidden=x;qkE('qk-x').hidden=!x;
   q.querySelectorAll('[data-pair]').forEach(function(d){d.hidden=ps.indexOf(d.dataset.pair)<0});
-  var s=qkE('qk-sum');if(s)s.innerHTML='<div class="row"><b>הלקוח משלם</b><b class="amt" style="font-size:22px">'+esc(qkE('o_net').textContent)+'</b></div><div class="mut">'+esc(qkE('o_eta').textContent)+'</div>'}
+  var s=qkE('qk-sum');if(s)s.innerHTML='<div class="row"><b>הלקוח משלם</b><b class="amt" style="font-size:22px">'+esc(qkE('o_net').textContent)+'</b></div>'+(qkE('o_brk').checked?'<div class="row"><span>למתווך '+money(Number(val('o_brka'))||0)+'</span><span class="amt">נשאר לי '+esc(qkE('o_brkamt').textContent)+'</span></div>':'')+'<div class="mut">'+esc(qkE('o_eta').textContent)+'</div>'}
 calcTotal=(function(old){return function(){var r=old();try{qkDraw()}catch(e){}return r}})(calcTotal);
 clearForm=(function(old){return function(k){old(k);if(k==='orders'){var e=editId;editId=null;qkInit();editId=e}}})(clearForm);
 add=(function(old){return function(k){
