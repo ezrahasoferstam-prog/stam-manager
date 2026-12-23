@@ -29,14 +29,15 @@ function selectData(){
 }
 function coursesChanged(){
  chosenCourse=Number(el('course').value)||0;var nx=nextPlanFor(chosenCourse);
+ el('plan').innerHTML=cpOpts(chosenCourse,0);
  if(nx)el('plan').value=String(nx);selectData();
 }
 window.mailPlan=function(pid,cid){
  if(busy)return;
  el('course').innerHTML=S.courses.map(function(c){return '<option value="'+Number(c.id)+'">'+esc(c.name)+'</option>'}).join('');
- el('plan').innerHTML=S.plans.map(function(p,i){return '<option value="'+Number(p.id)+'">'+(i+1)+'. '+esc(p.title)+'</option>'}).join('');
  el('course').value=String(cid||S.courses[0]&&S.courses[0].id||0);
- el('plan').value=String(pid||nextPlanFor(Number(el('course').value))||S.plans[0]&&S.plans[0].id||0);
+ el('plan').innerHTML=cpOpts(Number(el('course').value)||0,pid);
+ el('plan').value=String(pid||nextPlanFor(Number(el('course').value))||0);
  root.style.display='flex';selectData();el('course').focus();
 };
 el('course').onchange=coursesChanged;el('plan').onchange=selectData;
