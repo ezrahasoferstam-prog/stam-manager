@@ -1,14 +1,14 @@
-/* שירות offline של האפליקציה. שחרור: release-20261223-clean2
+/* שירות offline של האפליקציה. שחרור: release-20261224-nav1
    עקרונות:
    1. גרסה היא חבילה שלמה. כל הקבצים מורדים ומאומתים מול רשימת הגיבובים של השחרור הזה לפני שנכתב אחד מהם למטמון.
       כשל (קובץ חסר או גיבוב שגוי) מבטל את ההתקנה, והגרסה התקינה הקודמת ממשיכה לעבוד, גם בלי אינטרנט.
    2. קבצי אפליקציה מוגשים רק מהמטמון המאומת של השחרור הפעיל. תגובות רשת של קבצי אפליקציה לעולם לא נכנסות למטמון ולא משמשות.
    3. שמות המטמונים נושאים את נתיב ההתקנה ואת השחרור. חיפוש, שמירה וניקוי נוגעים רק במטמונים של אותה התקנה.
    4. אינו שולח נתונים, אינו מסנכרן, ואינו נוגע בנתוני המשתמש או בשום אחסון אחר. */
-var REL='release-20261223-clean2';
-var CORE=["./", "./index.html", "./7-stk2-manifest.webmanifest", "./1-practice-feature.js", "./1-2-lesson-mail.js?v=20261223", "./customers.js", "./course-plan.js", "./today.js", "./cloud-backup.js", "./order-quick.js", "./offline-support.js", "./1-stk6-32.png", "./3-stk6-180.png", "./4-stk6-192.png", "./5-stk6-512.png", "./6-stk6-maskable-512.png", "./1-7-hero-megillah.jpg", "./2-stk6-48.png"];
+var REL='release-20261224-nav1';
+var CORE=["./", "./index.html", "./7-stk2-manifest.webmanifest", "./1-practice-feature.js", "./1-2-lesson-mail.js?v=20261223", "./customers.js", "./course-plan.js", "./today.js", "./cloud-backup.js", "./order-quick.js", "./nav.js", "./offline-support.js", "./1-stk6-32.png", "./3-stk6-180.png", "./4-stk6-192.png", "./5-stk6-512.png", "./6-stk6-maskable-512.png", "./1-7-hero-megillah.jpg", "./2-stk6-48.png"];
 var DIGESTS={
- "index.html": "54ee5e1581ae3ce339a7cdad82e7f47b57c845f8e085657b1f7712e9bed52b88",
+ "index.html": "2b34fafe23bb2cd852de223f5d163713ecb49665c47fe6577f263f0fdb09fa63",
  "7-stk2-manifest.webmanifest": "1d3a62d0908bf39514ff82c4184488a41c7e41b46c76dbdd7b21e3b6e22d2c90",
  "1-practice-feature.js": "3dafe5a3dcfb7602e507f5901c61a1b6fc6858bd93f3271ec28176fdafcb7985",
  "1-2-lesson-mail.js": "86e4bacb80e82682fc446c8e20000ca3e97e3b4ed289d7ef5b36f9594f6db6c3",
@@ -17,6 +17,7 @@ var DIGESTS={
  "today.js": "f49b6f020894604f0a897777a05ab3c486314d86b04c2507a93c866320410e3a",
  "cloud-backup.js": "b1e602ed4494490f935ddd2aee1eddfd533559bf985698df2082c05c95b45d66",
  "order-quick.js": "4616870e85a4e01ebd32c4a93e2021ce7eb352f1a269259a5c77db2ae03c377b",
+ "nav.js": "bdee5aa43a82beb5090b3aa61bb8d77d922fa4b6ba5d9815b226902482e63821",
  "offline-support.js": "c70178a9c6e3416eb27073a152e6e1be8d4b74f7ee31b086e58851837677717a",
  "1-stk6-32.png": "24a1befea43a6d8e0956df04406462c17e8b2660adf129499beacc87f65743e8",
  "3-stk6-180.png": "adce695b4bc028e07513b49baad043048e82476c90b407ba7fc199982bfeed90",
