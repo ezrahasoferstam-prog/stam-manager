@@ -1,0 +1,12 @@
+.env
+.env.*
+!.env.example
+.dev.vars*
+*.pem
+*.key
+node_modules/
+.wrangler/
+# דוח האבטחה מפרט חולשות, והמאגר הזה ציבורי
+SECURITY_AUDIT.md
+# גיבויי נתונים
+*backup*.json

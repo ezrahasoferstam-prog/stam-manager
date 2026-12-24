@@ -2,6 +2,9 @@
 <html lang="he" dir="rtl">
 <head>
 <meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob:; media-src 'self' blob:; connect-src 'self' blob: https://stam-library.ezrahasofer.workers.dev; frame-src 'self' blob:; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'">
+<meta name="referrer" content="strict-origin">
+<script>/* לא נפתח בתוך אתר אחר */(function(){if(self===top)return;try{if(top.location.origin===location.origin)return}catch(e){}document.documentElement.style.display="none";throw new Error("framed")})()</script>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>ספריית הקורס – עזרא הסופר</title>
 <meta name="claude:search" content="ספריית חומרי לימוד לקורס סת״ם: כל אותיות האלף־בית בכתב האר״י, לכל אות סרטון מהלכים ודף סדר מהלכים, בעברית ובאנגלית, לימניים ולשמאליים. מסודר כתיקיות: אות, שפה, סרטונים או סדר מהלכים, ימניים או שמאליים. Course library of Hebrew scribal letter stroke-order videos and sheets.">
@@ -128,20 +131,20 @@ async function blobOf(path){
 const URLS=new Map();
 async function blobURL(path){if(URLS.has(path))return URLS.get(path);const u=URL.createObjectURL(await blobOf(path));URLS.set(path,u);return u}
 function fillThumbs(){document.querySelectorAll('[data-gl]').forEach(el=>{blobURL(el.dataset.gl).then(u=>{el.style.webkitMaskImage=el.style.maskImage='url('+u+')';el.parentNode.classList.add('has')}).catch(()=>{})});document.querySelectorAll('[data-dec]').forEach(el=>{blobURL(el.dataset.dec).then(u=>{el.style.backgroundImage='url('+u+')'}).catch(()=>{})})}
-async function call(path,code){const r=await fetch(API+path,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({code})});let j={};try{j=await r.json()}catch(e){}return {ok:r.ok,...j}}
+async function call(path,code,otp){const r=await fetch(API+path,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({code,otp})});let j={};try{j=await r.json()}catch(e){}return {ok:r.ok,...j}}
 async function lock(){
   setCrumbs([['ספריית הקורס','']]);
   main.innerHTML='<div class="lock"><h2>הספרייה נעולה</h2><p id="lkmsg">בודק…</p></div>';
   let st;try{st=await call('/status','')}catch(e){$('lkmsg').textContent='אין חיבור לאינטרנט. התחברו ונסו שוב.';return}
   const first=!st.ready;
-  main.innerHTML='<form class="lock" id="lkf"><h2>'+(first?'קביעת קוד כניסה':'כניסה לספרייה')+'</h2><p>'+(first?'בוחרים פעם אחת קוד כניסה לספרייה (לפחות 6 תווים). את הקוד הזה תקישו בכל מכשיר חדש.':(get('lib-key-v1')?'הדפים והסרטונים התעדכנו. מקישים שוב את קוד הכניסה, פעם אחת.':'מקישים את קוד הכניסה לספרייה.'))+'</p>'+
-  '<label>קוד כניסה<input id="lk1" type="password" autocomplete="'+(first?'new-password':'current-password')+'" required minlength="6"></label>'+
-  (first?'<label>שוב, לאישור<input id="lk2" type="password" autocomplete="new-password" required minlength="6"></label>':'')+
+  main.innerHTML='<form class="lock" id="lkf"><h2>'+(first?'קביעת קוד כניסה':'כניסה לספרייה')+'</h2><p>'+(first?'בוחרים פעם אחת קוד כניסה לספרייה (לפחות 10 תווים). את הקוד הזה תקישו בכל מכשיר חדש.':(get('lib-key-v1')?'הדפים והסרטונים התעדכנו. מקישים שוב את קוד הכניסה, פעם אחת.':'מקישים את קוד הכניסה לספרייה.'))+'</p>'+
+  '<label>קוד כניסה<input id="lk1" type="password" autocomplete="'+(first?'new-password':'current-password')+'" required minlength="'+(first?10:6)+'"></label>'+
+  (first?'<label>שוב, לאישור<input id="lk2" type="password" autocomplete="new-password" required minlength="10"></label>':'')+
   '<button type="submit">'+(first?'שמירת הקוד ופתיחה':'פתיחה')+'</button><p id="lkmsg" aria-live="polite"></p></form>';
   $('lkf').onsubmit=async e=>{e.preventDefault();const c=$('lk1').value.trim(),m=$('lkmsg');
     if(first&&c!==$('lk2').value.trim()){m.textContent='שני הקודים לא זהים';return}
     m.textContent='בודק…';
-    try{const r=await call(first?'/setup':'/unlock',c);if(!r.ok||!r.key||!r.key2){m.textContent=r.error||'לא הצלחתי. נסו שוב.';return}
+    try{const r=await call(first?'/setup':'/unlock',c,($('lko')||{}).value||'');if(r.otp&&!$('lko'))$('lk1').parentNode.insertAdjacentHTML('afterend','<label>קוד מאפליקציית הקודים<input id="lko" autocomplete="one-time-code" dir="ltr"></label>');if(!r.ok||!r.key||!r.key2){m.textContent=r.error||'לא הצלחתי. נסו שוב.';return}
       await useKey(r.key,r.key2);put('lib-key-v1',r.key);put('lib-key-v2',r.key2);route()}catch(err){m.textContent='אין חיבור לאינטרנט. נסו שוב.'}}
 }
 function forget(){try{localStorage.removeItem('lib-key-v1');localStorage.removeItem('lib-key-v2')}catch(e){}KEY=KEY2=null;CACHE.clear();URLS.forEach(u=>URL.revokeObjectURL(u));URLS.clear();lock()}

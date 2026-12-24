@@ -1,0 +1,41 @@
+{
+  "name": "stam-library",
+  "main": "worker.js",
+  "compatibility_date": "2026-12-01",
+  "workers_dev": true,
+  "preview_urls": false,
+  "kv_namespaces": [
+    {
+      "binding": "AUTH",
+      "id": "eda78a0708334ce5b86af4608f63e666"
+    }
+  ],
+  "ratelimits": [
+    {
+      "name": "RL_LOGIN",
+      "namespace_id": "1001",
+      "simple": {
+        "limit": 5,
+        "period": 60
+      }
+    },
+    {
+      "name": "RL_API",
+      "namespace_id": "1002",
+      "simple": {
+        "limit": 300,
+        "period": 60
+      }
+    }
+  ],
+  "vars": {
+    "UPGRADE_HASH": "off"
+  },
+  "observability": {
+    "enabled": true,
+    "logs": {
+      "enabled": true,
+      "invocation_logs": false
+    }
+  }
+}
