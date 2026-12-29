@@ -1,14 +1,14 @@
-/* שירות offline של האפליקציה. שחרור: release-20261229-check1
+/* שירות offline של האפליקציה. שחרור: release-20261229-check2
    עקרונות:
    1. גרסה היא חבילה שלמה. כל הקבצים מורדים ומאומתים מול רשימת הגיבובים של השחרור הזה לפני שנכתב אחד מהם למטמון.
       כשל (קובץ חסר או גיבוב שגוי) מבטל את ההתקנה, והגרסה התקינה הקודמת ממשיכה לעבוד, גם בלי אינטרנט.
    2. קבצי אפליקציה מוגשים רק מהמטמון המאומת של השחרור הפעיל. תגובות רשת של קבצי אפליקציה לעולם לא נכנסות למטמון ולא משמשות.
    3. שמות המטמונים נושאים את נתיב ההתקנה ואת השחרור. חיפוש, שמירה וניקוי נוגעים רק במטמונים של אותה התקנה.
    4. אינו שולח נתונים, אינו מסנכרן, ואינו נוגע בנתוני המשתמש או בשום אחסון אחר. */
-var REL='release-20261229-check1';
+var REL='release-20261229-check2';
 var CORE=["./", "./index.html", "./7-stk2-manifest.webmanifest", "./1-practice-feature.js", "./1-2-lesson-mail.js?v=20261223", "./customers.js", "./course-plan.js", "./today.js", "./cloud-backup.js", "./order-quick.js", "./nav.js", "./check.js", "./offline-support.js", "./1-stk6-32.png", "./3-stk6-180.png", "./4-stk6-192.png", "./5-stk6-512.png", "./6-stk6-maskable-512.png", "./1-7-hero-megillah.jpg", "./2-stk6-48.png"];
 var DIGESTS={
- "index.html": "487dc088996b683023df55b79f16d151e49f71157bdff608d3db6bfd6c66073b",
+ "index.html": "4dc1e76e166a22e88cec55e175d945de220b0652b751e6a9e983b48905a05fbd",
  "7-stk2-manifest.webmanifest": "1d3a62d0908bf39514ff82c4184488a41c7e41b46c76dbdd7b21e3b6e22d2c90",
  "1-practice-feature.js": "3dafe5a3dcfb7602e507f5901c61a1b6fc6858bd93f3271ec28176fdafcb7985",
  "1-2-lesson-mail.js": "86e4bacb80e82682fc446c8e20000ca3e97e3b4ed289d7ef5b36f9594f6db6c3",
@@ -18,7 +18,7 @@ var DIGESTS={
  "cloud-backup.js": "08e93896a1a3dc541c067dc38640fbcd2ae0475cb0ec63a4ab18eb0de917d56a",
  "order-quick.js": "4616870e85a4e01ebd32c4a93e2021ce7eb352f1a269259a5c77db2ae03c377b",
  "nav.js": "7c506d1dea84861856d94576aaca165cd0975e800f6b0f5d3c1606e33ad29289",
- "check.js": "9162d645dfbf012995edf91988c3a26abb7f02abccb067e4eb9129d63236afac",
+ "check.js": "4b9c2f744f1d70905b491fcba842f4c7113a425a72c92bfd68cb011b76bfae27",
  "offline-support.js": "c70178a9c6e3416eb27073a152e6e1be8d4b74f7ee31b086e58851837677717a",
  "1-stk6-32.png": "24a1befea43a6d8e0956df04406462c17e8b2660adf129499beacc87f65743e8",
  "3-stk6-180.png": "adce695b4bc028e07513b49baad043048e82476c90b407ba7fc199982bfeed90",

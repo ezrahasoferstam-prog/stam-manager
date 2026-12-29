@@ -22,11 +22,30 @@
   /* כניסות: כרטיס במסך הכתיבה, כפתור בכלים, וקיצור לבחירה בסרגל */
   function card(){if(typeof tab==='undefined'||tab!=='write'||document.getElementById('ckcard'))return;var a=document.getElementById('app');if(!a)return;
     a.insertAdjacentHTML('beforeend','<div class="card" id="ckcard" data-nofold="1"><b style="font-size:18px">בדיקה וניתוח</b><div class="ck2"><button type="button" onclick="ckOpen(\'bd\')">בדיקת מחשב</button><button type="button" onclick="ckOpen(\'ot\')">ניתוח אותיות</button></div></div>')}
+  /* תוצאת בדיקת מחשב בהזמנה. עזרא קובע אותה, לא התוכנה. x.chk={זוג:{v:'ok'|'bad',d:תאריך}} */
+  function parts(x){var a=PAIRS.filter(function(p){return hasPar(x,p[0])}).map(function(p){return [p[0],p[1].replace('תפילין ','')]});
+    if(!a.length&&/תפילין|מזוז|מגיל|ספר תורה|פרשיות/.test(x.item||''))a=[['a','']];return a}
+  function res(x,k){var c=x.chk&&typeof x.chk==='object'?x.chk[k]:null;return c&&(c.v==='ok'||c.v==='bad')?c:null}
+  function tag(x){var p=parts(x),ok=0,bad=0,w='';p.forEach(function(q){var c=res(x,q[0]);if(c)c.v==='ok'?ok++:(bad++,w=q[1])});
+    if(!ok&&!bad)return '';return '<span class="ckr '+(bad?'bad':'ok')+'">'+(bad?(bad<p.length?w+' ':'')+'לא עבר בדיקת מחשב':ok===p.length?'עבר בדיקת מחשב ✓':'עברו בדיקת מחשב: '+ok+' מתוך '+p.length)+'</span>'}
+  function box(x){var p=parts(x);if(!p.length)return '';
+    return '<div class="sub cko" data-o="'+x.id+'"><b>בדיקת מחשב</b>'+p.map(function(q){var c=res(x,q[0]),d=c&&/^\d{4}-\d\d-\d\d$/.test(c.d)?c.d.split('-').slice(1).reverse().map(Number).join('.'):'';
+      function b(v,t){var on=!!c&&c.v===v;return '<button type="button" class="ck'+v+'" aria-pressed="'+on+'" onclick="ckSet('+x.id+',\''+q[0]+'\',\''+v+'\')">'+t+'</button>'}
+      return '<div class="ckl"><span>'+(q[1]||'תוצאה')+(d?'<small>'+d+'</small>':'')+'</span>'+b('ok','עבר')+b('bad','לא עבר')+'</div>'}).join('')+'<button type="button" class="x" onclick="ckOpen(\'bd\')">פתיחת בדיקת המחשב</button></div>'}
+  /* לחיצה שנייה על אותה תוצאה מבטלת אותה. מעדכנים רק את הכרטיס, כדי שלא ייסגר */
+  window.ckSet=function(id,k,v){var x=findO(id);if(!x)return;var c=res(x,k),n=Object.assign({},x.chk);if(c&&c.v===v)delete n[k];else n[k]={v:v,d:today()};if(Object.keys(n).length)x.chk=n;else delete x.chk;save(true);
+    document.querySelectorAll('.cko[data-o="'+id+'"]').forEach(function(e){var row=e.closest('.orow'),f=document.createElement('div');f.innerHTML=box(x);e.replaceWith(f.firstChild);
+      var o=row&&row.querySelector('.osum');if(!o)return;var t=o.querySelector('.ckr');if(t)t.remove();o.querySelector('.oleft').insertAdjacentHTML('beforebegin',tag(x))});
+    var u=document.querySelector('.cko[data-o="'+id+'"] [onclick*="\''+k+'\',\''+v+'\'"]');if(u)u.focus()};
+  var or=window.ordRow;window.ordRow=function(x){var h=or.apply(this,arguments);try{var a='<span class="oleft ',i=h.indexOf(a);if(i>0)h=h.slice(0,i)+tag(x)+h.slice(i);
+    a='<div style="display:flex;gap:6px;margin-top:4px;align-items:center"><select class="st"';i=h.indexOf(a);if(i>0)h=h.slice(0,i)+box(x)+h.slice(i)}catch(e){}return h};
   var r=window.render;window.render=function(){var x=r.apply(this,arguments);try{card()}catch(e){}return x};
   var go=window.h3Go;window.h3Go=function(t){if(t==='check'){dzClose();ckOpen();return}return go(t)};
   var g=document.getElementById('dz-g-more');if(g)g.insertAdjacentHTML('beforeend','<button type="button" class="bub" onclick="h3Go(\'check\')"><span class="bi"><svg viewBox="0 0 24 24">'+IC+'</svg></span><span class="bl">בדיקה וניתוח</span></button>');
   var c=document.createElement('style');c.textContent='#ckov{position:fixed;inset:0;z-index:9999;background:var(--page);display:none;flex-direction:column}#ckov.on{display:flex}'+
     '.ckb{display:flex;gap:8px;align-items:center;justify-content:space-between;padding:calc(env(safe-area-inset-top,0px) + 8px) 12px 8px;background:var(--sheet);border-bottom:2px solid var(--gold)}.ckt{display:flex;gap:6px;min-width:0}'+
     '.ckb button,.ck2 button{font:600 15px Rubik,Heebo,Arial,sans-serif;min-height:44px;padding:6px 12px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer}.ckb [aria-selected=true]{background:var(--acc);color:var(--accfg);border-color:var(--acc)}'+
-    '#ckov iframe{flex:1;width:100%;border:0;background:var(--page)}#ckov iframe[hidden]{display:none}.ck2{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}.ck2 button{min-height:50px;font-size:16px}';
+    '#ckov iframe{flex:1;width:100%;border:0;background:var(--page)}#ckov iframe[hidden]{display:none}.ck2{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}.ck2 button{min-height:50px;font-size:16px}'+
+    '.ckr{font-size:13px;font-weight:600}.ckr.ok{color:#2b6a3c}.ckr.bad{color:#a8321f}[data-theme=dark] .ckr.ok{color:#8fd3a0}[data-theme=dark] .ckr.bad{color:#ff9c88}'+
+    '.ckl{display:flex;gap:6px;align-items:center;margin:6px 0}.ckl span{flex:1;min-width:0}.ckl small{display:block;color:var(--mut)}.ckl button{font:600 15px Rubik,Heebo,Arial,sans-serif;min-height:44px;padding:4px 11px;white-space:nowrap;border-radius:12px;border:1px solid var(--line);background:none;color:var(--ink);cursor:pointer}.ckl .ckok[aria-pressed=true]{background:#2b6a3c;border-color:#2b6a3c;color:#fff}.ckl .ckbad[aria-pressed=true]{background:#a8321f;border-color:#a8321f;color:#fff}';
   document.head.appendChild(c);if(typeof tab!=='undefined'&&tab==='write')card()})();
