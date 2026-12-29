@@ -9,7 +9,8 @@
     lessons:['שיעורים','lessons','<rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/>'],
     cash:['תשלומים','cash','<circle cx="12" cy="12" r="8.5"/><path d="M12 7.5v9M8.5 13l3.5 3.5 3.5-3.5"/>'],
     buys:['הוצאות','buys','<path d="M4 5h2l2 10h9l2-7H7"/><circle cx="10" cy="19" r="1.3"/><circle cx="17" cy="19" r="1.3"/>'],
-    overdue:['באיחור','overdue','<circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/>']};
+    overdue:['באיחור','overdue','<circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/>'],
+    check:['בדיקה','check','<path d="M4 8V5a1 1 0 011-1h3M16 4h3a1 1 0 011 1v3M20 16v3a1 1 0 01-1 1h-3M8 20H5a1 1 0 01-1-1v-3"/><path d="M8 9h8M8 12h8M8 15h5"/>']};
   var HOME='<path d="M4 11l8-7 8 7v9H4z"/><path d="M10 20v-6h4v6"/>',SLOT=['ימין, ראשון','ימין, שני','שמאל, ראשון','שמאל, שני'];
   function ok(a){return Array.isArray(a)&&a.length===4&&a.every(function(x,i){return Object.prototype.hasOwnProperty.call(OPT,x)&&a.indexOf(x)===i})}
   function get(){try{var a=JSON.parse(localStorage.getItem(KEY));if(ok(a))return a}catch(e){}return DEF.slice()}
